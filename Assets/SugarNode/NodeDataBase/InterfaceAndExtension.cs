@@ -16,16 +16,4 @@ namespace SugarNode
             return isContains;
         }
     }
-    /// <summary> 可以清除自己的连接缓存 </summary>
-    internal interface ICanClearConnectionCache
-    {
-        /// <summary> 定义释放自身缓存的方法 </summary>
-        void DisposeCache();
-    }
-    /// <summary> 可以构建自己的连接缓存 </summary>
-    internal interface ICanBulidConnectionCache : ICanClearConnectionCache
-    {
-        /// <summary> 定义构建自己缓存的方法 </summary>
-        void InitCache();
-    }
 }

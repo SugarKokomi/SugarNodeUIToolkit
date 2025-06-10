@@ -1,4 +1,4 @@
-using UnityEngine;
+/* using UnityEngine;
 using UnityEditor;
 
 namespace SugarNode.Editor
@@ -14,10 +14,11 @@ namespace SugarNode.Editor
                 NodeEditorWindow.Instance.TrySwitchGraphAndRepaint((target as Node).Graph);
             }
             DrawDefaultInspector();
-            /* if (GUILayout.Button("前往GitHub"))
-            {
-                Application.OpenURL("https://github.com/SugarKokomi/SugarNode/");
-            } */
+            // if (GUILayout.Button("前往GitHub"))
+            // {
+            //     Application.OpenURL("https://github.com/SugarKokomi/SugarNode/");
+            // }
         }
     }
 }
+ */

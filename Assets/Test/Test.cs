@@ -6,21 +6,44 @@ using System;
 
 public class Test : MonoBehaviour
 {
-    public M_DialogueGraph m_DialogueGraph;
-    // public ListPort<OutputPort<int>> outputPorts;
-    public TestList<string> strings;
     void Start()
     {
-        m_DialogueGraph.TryBuildAllRuntimeCache();
-        foreach (var _node in m_DialogueGraph.Nodes)
-        {
-            Debug.Log(_node.name);
-        }
-        var node0 = (m_DialogueGraph.Nodes as List<Node>)[0];
-        var node1 = (m_DialogueGraph.Nodes as List<Node>)[1];
-        var node2 = (m_DialogueGraph.Nodes as List<Node>)[2];
-        Debug.Log(node1.GetValue(node2.DefaultInput.Connection));
+        var obj = new ChildClass();
+        obj.DoSomeThing();
+        ((BaseClass)obj).DoSomeThing();
+
+        BaseClass baseClass = obj;
+
+        ICanDoSomeThing canDoSomeThing;
+        canDoSomeThing = baseClass;
+
+        canDoSomeThing.DoSomeThing();
     }
 }
-[Serializable]//
-public class TestList<T>:List<T>{}
+
+public interface ICanDoSomeThing
+{
+    void DoSomeThing();
+}
+public abstract class BaseClass : ICanDoSomeThing
+{
+    public virtual void DoSomeThing()
+    {
+        Debug.Log(nameof(BaseClass));
+    }
+}
+public class ParentClass : BaseClass
+{
+    public override void DoSomeThing()
+    {
+        Debug.Log(nameof(ParentClass));
+    }
+}
+public class ChildClass : ParentClass
+{
+    public override void DoSomeThing()
+    {
+
+        Debug.Log(nameof(ChildClass));
+    }
+}
