@@ -8,5 +8,6 @@ namespace SugarNode
         IEnumerable<T> GetAllNodes();
         T AddNode(Type nodeType);
         bool RemoveNode(T node);
+        void SaveSelf();
     }
 }

@@ -5,10 +5,11 @@ namespace SugarNode
     public enum PortDirection { Input, Output }
     public interface IPort
     {
-        string GetGUID();
+        string PortGUID{ get; }
         PortDirection PortDirection { get; }
-        string ConnectionWith(string guid);
-        string DisConnectionWith(string guid);
-        IEnumerable<IEdge> GetEdges();
+        IEnumerable<IEdge> GetAllConnections();
+        bool ConnectedTo(string guid);
+        bool DisonnectedTo(string guid);
+        bool IsConnectedTo(string guid);
     }
 }

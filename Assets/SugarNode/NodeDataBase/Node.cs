@@ -1,4 +1,3 @@
-#define SugarNode
 using System.Collections.Generic;
 
 namespace SugarNode
@@ -7,5 +6,7 @@ namespace SugarNode
     {
         IPort GetPort(string guid);
         IEnumerable<string> GetAllPortsGUID();
+        bool SetValue(string propertyName, object value);
+        object GetValue(string propertyName);
     }
 }
