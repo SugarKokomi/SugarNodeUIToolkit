@@ -10,12 +10,11 @@ public abstract class BaseNode : SugarNode.Node { }
 public class M_Node1 : BaseNode
 {
     public string str = "Hello World!";
+    public List<int> ints;
     public InputPort<string> input = new InputPort<string>();
     public OutputPort<Vector3> output = new OutputPort<Vector3>(new Vector3(1,2,3));
     // public InputPort<MyClass> input2 = new InputPort<MyClass>();
-    public OutputPort<string> demoOut = new OutputPort<string>("defaultValue");
-    // public List<OutputPort<string>> test;
-    public List<MyClass> test2;
+    public OutputPort<MyClass> demoOut;
     public ListPort<OutputPort<int>> test = new ListPort<OutputPort<int>>()
     {
         new OutputPort<int>(4),
@@ -38,8 +37,7 @@ public class M_Node1 : BaseNode
     {
         public int INT = 123;
         public float FLOAT = 3.14f;
-        [Multiline(3)]
-        public string STRING = "str";
-        public bool BOOLEAN = true;
+        public OutputPort outputPort;
+        public ListPort<FadeBranch> fadeBranches;
     }
 }

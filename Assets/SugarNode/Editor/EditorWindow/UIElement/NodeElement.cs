@@ -19,8 +19,9 @@ namespace SugarNode.Editor
     {
         // public static Action<NodeElement> OnNodeSelected;
         internal Node node;
-        internal Dictionary<PortElement, string> uiPairsPort;
-        internal static Dictionary<string, PortElement> uiPairsPortReverse;//前者的反向字典
+        internal static BiDictionary<string, PortElement> dictionary;
+        // internal Dictionary<PortElement, string> uiPairsPort;
+        // internal static Dictionary<string, PortElement> uiPairsPortReverse;//前者的反向字典
         VisualElement content;
         // StyleSheet styleSheet;
         public NodeElement(Node node) :
@@ -29,13 +30,13 @@ namespace SugarNode.Editor
         {
             this.node = node;
             this.title = node.name;
-            this.viewDataKey = node.guid;
 
             style.left = node.gridPos.x;
             style.top = node.gridPos.y;
 
-            uiPairsPort = new Dictionary<PortElement, string>();
-            uiPairsPortReverse ??= new Dictionary<string, PortElement>();
+            dictionary ??= new BiDictionary<string, PortElement>();
+            // uiPairsPort = new Dictionary<PortElement, string>();
+            // uiPairsPortReverse ??= new Dictionary<string, PortElement>();
 
             // InitPort();
             SetTipsText();
