@@ -34,9 +34,9 @@ namespace SugarNode.Editor
                     NodeEditorWindow.activeGraph.ConnectPort(
                         outputNodeUI.uiPairsPort[edge.output],
                         inputNodeUI.uiPairsPort[edge.input]); */
-                    var input = edge.input as NodePortElement;
-                    var output = edge.output as NodePortElement;
-                    NodeEditorWindow.activeGraph.ConnectPort(output.guid, input.guid);
+                    // var input = edge.input as NodePortElement;
+                    // var output = edge.output as NodePortElement;
+                    // NodeEditorWindow.activeGraph.ConnectPort(output.guid, input.guid);
                 }
             }
             else if (graphViewChange.elementsToRemove != null)
@@ -45,9 +45,9 @@ namespace SugarNode.Editor
                 {
                     if (element is Edge edge)
                     {
-                        var input = edge.input as NodePortElement;
-                        var output = edge.output as NodePortElement;
-                        NodeEditorWindow.activeGraph.DisConnectPort(output.guid, input.guid);
+                        // var input = edge.input as NodePortElement;
+                        // var output = edge.output as NodePortElement;
+                        // NodeEditorWindow.activeGraph.DisConnectPort(output.guid, input.guid);
                     }
                 }
             }
@@ -149,12 +149,16 @@ namespace SugarNode.Editor
                     var nodeElement = new NodeElement(node);
                     AddElement(nodeElement);//绘制所有的Node
                 }
+                MarkDirtyRepaint();
                 foreach (var connectionInfo in NodeEditorWindow.activeGraph.connectionTable)
                 {
                     foreach (var inputPort in connectionInfo.Value)
                     {
-                        Edge edge = NodeElement.uiPairsPortReverse[connectionInfo.Key].ConnectTo(NodeElement.uiPairsPortReverse[inputPort]);
-                        AddElement(edge);
+                        // Edge edge = NodeElement.uiPairsPortReverse[connectionInfo.Key].ConnectTo(NodeElement.uiPairsPortReverse[inputPort]);
+                        var p1 = NodeElement.dictionary[connectionInfo.Key];
+                        var p2 = NodeElement.dictionary[inputPort];
+                        if (p1 != null && p2 != null)
+                            AddElement(p1.ConnectTo(p2));
                     }
                 }
             }

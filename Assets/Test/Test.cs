@@ -4,11 +4,13 @@ using System.Collections.Generic;
 using SugarNode;
 using System;
 
+// [ExecuteInEditMode]
 public class Test : MonoBehaviour
 {
+    public List<MyClass2222> list;
+
     public M_DialogueGraph m_DialogueGraph;
-    // public ListPort<OutputPort<int>> outputPorts;
-    public TestList<string> strings;
+    // public MyClass2222 item => list[1];
     void Start()
     {
         m_DialogueGraph.TryBuildAllRuntimeCache();
@@ -22,5 +24,26 @@ public class Test : MonoBehaviour
         Debug.Log(node1.GetValue(node2.DefaultInput.Connection));
     }
 }
-[Serializable]//
-public class TestList<T>:List<T>{}
+[Serializable]
+public class FadeBranch : OutputPort<bool>//任务失败的分支。传出一个bool值，标记游玩时是否死亡过一次
+{
+    public bool taskFail = false;
+    void Dosomething()
+    {
+        if (taskFail)
+            Debug.Log("游戏失败");
+    }
+}
+[Serializable]
+public class MyClass2222
+{
+    public string sdouhaiu;
+    public MyClass2222()
+    {
+        Debug.Log("wyoiufgwiuofg");
+    }
+    ~MyClass2222()
+    {
+        Debug.Log("this instance was destroy");
+    }
+}

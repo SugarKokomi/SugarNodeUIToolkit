@@ -54,7 +54,7 @@ namespace SugarNode
             hadInitAll = true;
 
             //构建Node与自己Port的互相引用
-            foreach (ICanBulidConnectionCache nodeInitializer in nodes)
+            /* foreach (ICanBulidConnectionCache nodeInitializer in nodes)
                 nodeInitializer.InitCache();
 
             //构建Graph与Port之间的引用    
@@ -69,7 +69,7 @@ namespace SugarNode
 
             //初始化完毕，将两个Port之间互相引用起来
             foreach (var outputPort in m_allOutputPortCache.Values)
-                BuildRuntimeConnection(outputPort);
+                BuildRuntimeConnection(outputPort); */
         }
         public void TryClearAllRuntimeCache()
         {
@@ -78,7 +78,7 @@ namespace SugarNode
             hadInitAll = false;
 
             //清除Port与Port之间的连接引用
-            foreach (ICanClearConnectionCache inputPortDisposer in m_allInputPortCache.Values)
+            /* foreach (ICanClearConnectionCache inputPortDisposer in m_allInputPortCache.Values)
                 inputPortDisposer.DisposeCache();
             foreach (ICanClearConnectionCache outputPortDisposer in m_allOutputPortCache.Values)
                 outputPortDisposer.DisposeCache();
@@ -89,7 +89,7 @@ namespace SugarNode
 
             //清除Graph与Port之间的引用
             ICanBulidConnectionCache graphDisposer = this;
-            graphDisposer.DisposeCache();
+            graphDisposer.DisposeCache(); */
         }
         void ICanBulidConnectionCache.InitCache()
         {

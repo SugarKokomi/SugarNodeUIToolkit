@@ -14,6 +14,84 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   nodes:
   - {fileID: 2480215964883921673}
+  - {fileID: 1799339741229441661}
+  - {fileID: 0}
+  - {fileID: 0}
+  connectionTable:
+    serializableList:
+    - key: c2554a35cf55c5446b72fb44bf357e6e
+      value:
+      - 2e302fac50f89f644a063a993331e696
+--- !u!114 &1799339741229441661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae21d560db8ff3a49becdda6ac85c90f, type: 3}
+  m_Name: "1\u53F7\u5BF9\u8BDD\u8282\u70B9"
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  gridPos: {x: -333, y: -192.98804}
+  str: Hello World!
+  ints: 
+  input:
+    m_guid: 8c504957c24dd344eb2c903f437895d2
+    portName: 
+    m_maxConnectionCount: -1
+    defaultValue: 
+  output:
+    m_guid: c2554a35cf55c5446b72fb44bf357e6e
+    portName: 
+    m_maxConnectionCount: -1
+    defaultValue: {x: 1, y: 2, z: 3}
+  demoOut:
+    m_guid: a1f0bc6ef8620534ea72effc5c733295
+    portName: 
+    m_maxConnectionCount: -1
+    defaultValue:
+      INT: 123
+      FLOAT: 3.14
+      outputPort:
+        m_guid: 9ca9bed6ff0bff04786341ba15c44657
+        portName: 
+        m_maxConnectionCount: -1
+      fadeBranches:
+        _serializedList: []
+  test:
+    _serializedList:
+    - m_guid: 934c15853cbf49842ae1706554056464
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 4
+    - m_guid: ced3b67fe7ca1d04aadd0264f1a5a3ce
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 5
+    - m_guid: 482f540e6950d6d4da97edbbb80ea30d
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 6
+    - m_guid: 1ba2850e8bdf01f4c8eccf07a520ffec
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 7
+    - m_guid: 1adf54f93c75fbe41a7052d76d932551
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 8
+    - m_guid: 1adf54f93c75fbe41a7052d76d932551
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 8
+    - m_guid: 1adf54f93c75fbe41a7052d76d932551
+      portName: 
+      m_maxConnectionCount: -1
+      defaultValue: 8
+  sentence: 
 --- !u!114 &2480215964883921673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27,54 +105,54 @@ MonoBehaviour:
   m_Name: "1\u53F7\u5BF9\u8BDD\u8282\u70B9"
   m_EditorClassIdentifier: 
   m_graph: {fileID: 11400000}
-  guid: d7591187b5f693046a4cfba09b2e0838
-  gridPos: {x: 454, y: 153}
+  gridPos: {x: 519.20013, y: -76.350006}
   str: Hello World!
+  ints: 00000000
   input:
-    m_guid: 
+    m_guid: 2e302fac50f89f644a063a993331e696
     portName: 
     m_maxConnectionCount: -1
-    m_node: {fileID: 0}
     defaultValue: 
   output:
-    m_guid: 
+    m_guid: cac03f69573a2e24c9cafb5366db9c99
     portName: 
     m_maxConnectionCount: -1
-    m_node: {fileID: 0}
-    m_connectionsGUID: []
     defaultValue: {x: 1, y: 2, z: 3}
   demoOut:
-    m_guid: 
+    m_guid: 5dad4198d98b0b744a8c693a2daf4428
     portName: 
     m_maxConnectionCount: -1
-    m_node: {fileID: 0}
-    m_connectionsGUID: []
-    defaultValue: defaultValue
-  test2:
-  - INT: 0
-    FLOAT: 0.54
-    STRING: 
-    BOOLEAN: 0
-  - INT: 0
-    FLOAT: 0
-    STRING: 
-    BOOLEAN: 0
-  - INT: 0
-    FLOAT: 0
-    STRING: 
-    BOOLEAN: 0
+    defaultValue:
+      INT: 123
+      FLOAT: 3.14
+      outputPort:
+        m_guid: 6e8027692666b9b4bbc9e2ad84e64fb0
+        portName: 
+        m_maxConnectionCount: -1
+      fadeBranches:
+        _serializedList:
+        - m_guid: 86adc7d849eaa024bb50a1294faa1c0c
+          portName: 
+          m_maxConnectionCount: 0
+          defaultValue: 0
+          taskFail: 0
+        - m_guid: 86adc7d849eaa024bb50a1294faa1c0c
+          portName: 
+          m_maxConnectionCount: 0
+          defaultValue: 0
+          taskFail: 0
   test:
     _serializedList:
-    - m_guid: 
+    - m_guid: 234576982635782592756dFsgsr
       portName: E_0
       m_maxConnectionCount: 0
-      m_node: {fileID: 0}
-      m_connectionsGUID: []
       defaultValue: 7
-    - m_guid: 
+    - m_guid: ajlkwhbrcoq3749209041
       portName: E_1
       m_maxConnectionCount: 0
-      m_node: {fileID: 0}
-      m_connectionsGUID: []
+      defaultValue: 3
+    - m_guid: ajlkwhbrcoq3749209041
+      portName: E_1
+      m_maxConnectionCount: 0
       defaultValue: 3
   sentence: 

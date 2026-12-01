@@ -1,4 +1,4 @@
-using UnityEngine;
+/* using UnityEngine;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine.UIElements;
 using System.Collections.Generic;
@@ -48,40 +48,6 @@ namespace SugarNode.Editor
         public virtual void OnDropOutsidePort(Edge edge, Vector2 position)
         {
         }
-        /// <summary> 当成功创建了一条连接线时 </summary>
-        /* public virtual void OnDrop(GraphView graphView, Edge edge)
-        {
-            GraphViewChange m_GraphViewChange = new GraphViewChange();
-            List<Edge> m_EdgesToCreate = new List<Edge>();
-            List<Edge> m_EdgesToDelete = new List<Edge>();
-            m_EdgesToCreate.Add(edge);
-
-            if (edge.input.connections.Count() >= MaxConnectionCount)
-            {
-                m_EdgesToDelete.Add(edge.input.connections.FirstOrDefault());
-            }
-            if (edge.output.connections.Count() >= MaxConnectionCount)
-            {
-                m_EdgesToDelete.Add(edge.output.connections.FirstOrDefault());
-            }
-            if (m_EdgesToDelete.Count > 0)
-            {
-                graphView.DeleteElements(m_EdgesToDelete);
-            }
-
-            if (graphView.graphViewChanged != null)
-            {
-                m_EdgesToCreate = graphView.graphViewChanged(m_GraphViewChange).edgesToCreate;
-            }
-
-            foreach (Edge item in m_EdgesToCreate)
-            {
-                graphView.AddElement(item);
-                edge.input.Connect(item);
-                edge.output.Connect(item);
-            }
-
-        } */
     }
     internal class DefaultEdgeConnectorListener : IEdgeConnectorListener
     {
@@ -148,4 +114,4 @@ namespace SugarNode.Editor
             }
         }
     }
-}
+} */

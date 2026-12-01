@@ -80,19 +80,22 @@ namespace SugarNode.Editor
             int maxConnectionCount = property.FindPropertyRelative("m_maxConnectionCount").intValue;
             var guidProperty = property.FindPropertyRelative("m_guid");
             var guid = guidProperty.stringValue;
-            if (string.IsNullOrEmpty(guid))
+            /* if (string.IsNullOrEmpty(guid))
             {
                 guid = GUID.Generate().ToString();
                 Debug.Log($"生成GUID:{guid}");
                 guidProperty.stringValue = guid;
                 EditorUtility.SetDirty(property.serializedObject.targetObject);
-            }
-            var port = NodePortElement.Create(
-                direction,
-                maxConnectionCount,
-                guid,
-                GetPortValueType());
-            port.portName = GetPropertyDisplayName(property);
+            } */
+            
+            // var port = NodePortElement.Create(
+            //     direction,
+            //     maxConnectionCount,
+            //     guid,
+            //     GetPortValueType());
+            // port.portName = GetPropertyDisplayName(property);
+            var port = PortElement.Create<Edge>(Orientation.Horizontal,direction,PortElement.Capacity.Multi,GetPortValueType());
+            NodeElement.dictionary.Add(guid,port);
             return port;
         }
         protected static void SetBorder(VisualElement element, Color color, float width, float radius)
