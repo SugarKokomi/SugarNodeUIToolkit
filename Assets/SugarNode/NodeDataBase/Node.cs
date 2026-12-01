@@ -10,8 +10,10 @@ namespace SugarNode
     {
         [SerializeField, HideInInspector]
         internal Graph m_graph;
-        public Graph Graph => m_graph;
+        public Graph graph => m_graph;
 
+        [HideInInspector]
+        public string guid;
         [NonSerialized]
         internal bool hadInitSelf = false;
 
@@ -42,19 +44,22 @@ namespace SugarNode
             m_inputs = null;
             m_outputs = null;
         }
-        protected internal void InitPort(Port port)
+        protected void InitPort(Port port)
         {
-            if(port == null) return;
-            port.Node = this;
+#if UNITY_EDITOR            
+            if (string.IsNullOrEmpty(port.m_guid))//若guid为null，说明该Port是new出来的。若不为null，说明是Unity序列化出来的
+            {
+                port.m_guid = UnityEditor.GUID.Generate().ToString();
+            }
+#endif
+            port.m_node = this;
             if (port is InputPort inputPort)
                 m_inputs.Add(inputPort);
             else if (port is OutputPort outputPort)
                 m_outputs.Add(outputPort);
-            else throw new TypeAccessException($"You can't add port > {port} < to the list.");
+            else throw new TypeAccessException($"You can't add port > {port} < to the list;");
         }
         protected abstract void Init();//初始化节点、初始化端口、初始化方法
-        protected virtual void OnCreate() { }
-        protected virtual void OnDelete() { }
         public virtual object GetValue(OutputPort port) => null;
         protected virtual string ShowTips() => string.Empty;
     }

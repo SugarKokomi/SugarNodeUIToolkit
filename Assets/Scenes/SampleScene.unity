@@ -152,7 +152,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27af8561675f15b47a17f0ee43212a0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_DialogueGraph: {fileID: 11400000, guid: bfbe60fbf6c39ff4793c4c49835e09ba, type: 2}
+  m_DialogueGraph: {fileID: 11400000, guid: c9407d9af3220dd41b318698ac006212, type: 2}
 --- !u!4 &702864698
 Transform:
   m_ObjectHideFlags: 0

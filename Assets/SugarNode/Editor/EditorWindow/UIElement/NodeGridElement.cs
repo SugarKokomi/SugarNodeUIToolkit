@@ -29,14 +29,11 @@ namespace SugarNode.Editor
             {
                 foreach (var edge in graphViewChange.edgesToCreate)
                 {
-                    /* var inputNodeUI = edge.input.node as NodeElement;
+                    var inputNodeUI = edge.input.node as NodeElement;
                     var outputNodeUI = edge.output.node as NodeElement;
                     NodeEditorWindow.activeGraph.ConnectPort(
                         outputNodeUI.uiPairsPort[edge.output],
-                        inputNodeUI.uiPairsPort[edge.input]); */
-                    var input = edge.input as NodePortElement;
-                    var output = edge.output as NodePortElement;
-                    NodeEditorWindow.activeGraph.ConnectPort(output.guid, input.guid);
+                        inputNodeUI.uiPairsPort[edge.input]);
                 }
             }
             else if (graphViewChange.elementsToRemove != null)
@@ -45,9 +42,11 @@ namespace SugarNode.Editor
                 {
                     if (element is Edge edge)
                     {
-                        var input = edge.input as NodePortElement;
-                        var output = edge.output as NodePortElement;
-                        NodeEditorWindow.activeGraph.DisConnectPort(output.guid, input.guid);
+                        var inputNodeUI = edge.input.node as NodeElement;
+                        var outputNodeUI = edge.output.node as NodeElement;
+                        NodeEditorWindow.activeGraph.DisConnectPort(
+                            outputNodeUI.uiPairsPort[edge.output],
+                            inputNodeUI.uiPairsPort[edge.input]);
                     }
                 }
             }
@@ -101,6 +100,7 @@ namespace SugarNode.Editor
                 Node node = ScriptableObject.CreateInstance(type) as Node;
                 node.name = NodeAttributeHandler.Instance.GetNodeDefaultName(type);
                 node.gridPos = mousePositionInGridSpace;
+                node.guid = GUID.Generate().ToString();
                 NodeEditorWindow.activeGraph.AddNode(node);
                 // 创建节点UI，并且添加到节点图中
                 AddElement(new NodeElement(node));
@@ -144,17 +144,25 @@ namespace SugarNode.Editor
             DeleteElements(graphElements);
             if (NodeEditorWindow.activeGraph)
             {
+                List<NodeElement> nodeElements = new List<NodeElement>();
                 foreach (var node in NodeEditorWindow.activeGraph.Nodes)
                 {
                     var nodeElement = new NodeElement(node);
                     AddElement(nodeElement);//绘制所有的Node
+                    nodeElements.Add(nodeElement);//添加到缓存
                 }
-                foreach (var connectionInfo in NodeEditorWindow.activeGraph.connectionTable)
+                //等节点全部绘制完后，再绘制线条
+                foreach (var nodeElement in nodeElements)//遍历每个节点
                 {
-                    foreach (var inputPort in connectionInfo.Value)
+                    IEnumerable<PortElement> outputPorts = nodeElement.uiPairsPort.Keys.Where(port => port.direction == Direction.Output);//获取UI上所有的输出端口
+                    foreach (var outputPort in outputPorts)//遍历节点UI的Output Port，绘制每一条连接
                     {
-                        Edge edge = NodeElement.uiPairsPortReverse[connectionInfo.Key].ConnectTo(NodeElement.uiPairsPortReverse[inputPort]);
-                        AddElement(edge);
+                        IEnumerable<string> guids = NodeEditorWindow.activeGraph.GetOutputPort(nodeElement.uiPairsPort[outputPort]).connectionsGUID;//获取连接的每个输入端口的guid
+                        foreach (var guid in guids)//遍历每个与自己（输出端口）所连接的输入端口,用一条线连接上
+                        {
+                            Edge edge = outputPort.ConnectTo(NodeElement.uiPairsPortReverse[guid]);
+                            AddElement(edge);
+                        }
                     }
                 }
             }

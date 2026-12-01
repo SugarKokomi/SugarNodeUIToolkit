@@ -5,23 +5,16 @@ using UnityEngine;
 using PortElement = UnityEditor.Experimental.GraphView.Port;
 using UnityEditor;
 using UnityEngine.UIElements;
-using UnityEditor.UIElements;
-using System.Reflection;
-
-
-#if ODIN_INSPECTOR
-using Sirenix.OdinInspector.Editor;
-#endif
+using System.Linq;
 
 namespace SugarNode.Editor
 {
     public class NodeElement : UnityEditor.Experimental.GraphView.Node
     {
-        // public static Action<NodeElement> OnNodeSelected;
+        public static Action<NodeElement> OnNodeSelected;
         internal Node node;
         internal Dictionary<PortElement, string> uiPairsPort;
         internal static Dictionary<string, PortElement> uiPairsPortReverse;//前者的反向字典
-        VisualElement content;
         // StyleSheet styleSheet;
         public NodeElement(Node node) :
             base(NodeEditorUtility.Instance.GetSugarNodeRootFolder() +
@@ -29,6 +22,7 @@ namespace SugarNode.Editor
         {
             this.node = node;
             this.title = node.name;
+            this.viewDataKey = node.guid;
 
             style.left = node.gridPos.x;
             style.top = node.gridPos.y;
@@ -36,13 +30,46 @@ namespace SugarNode.Editor
             uiPairsPort = new Dictionary<PortElement, string>();
             uiPairsPortReverse ??= new Dictionary<string, PortElement>();
 
-            // InitPort();
+            InitPort();
             SetTipsText();
             SetWidth();
             SetColor();
 
-            content = this.Q("Contents");
-            DrawFullGUI();
+            /* styleSheet = Resources.Load<StyleSheet>("NodeElement_StyleSheet");
+            styleSheets.Add(styleSheet); */
+        }
+        private void InitPort()
+        {
+            foreach (var inputPort in node.Inputs)
+            {
+                var portUI = base.InstantiatePort(
+                    Orientation.Horizontal,
+                    Direction.Input,
+                    PortElement.Capacity.Multi,
+                    GetPortType(inputPort)
+                );
+                portUI.portName = inputPort.PortName;
+                uiPairsPort.Add(portUI, inputPort.guid);
+                if (uiPairsPortReverse.ContainsKey(inputPort.guid))
+                    uiPairsPortReverse[inputPort.guid] = portUI;
+                else uiPairsPortReverse.Add(inputPort.guid, portUI);
+                inputContainer.Add(portUI);
+            }
+            foreach (var outputPort in node.Outputs)
+            {
+                var portUI = base.InstantiatePort(
+                    Orientation.Horizontal,
+                    Direction.Output,
+                    PortElement.Capacity.Multi,
+                    GetPortType(outputPort)
+                );
+                portUI.portName = outputPort.PortName;
+                uiPairsPort.Add(portUI, outputPort.guid);
+                if (uiPairsPortReverse.ContainsKey(outputPort.guid))
+                    uiPairsPortReverse[outputPort.guid] = portUI;
+                else uiPairsPortReverse.Add(outputPort.guid, portUI);
+                outputContainer.Add(portUI);
+            }
         }
         private static Type GetPortType(Port port)
         {
@@ -69,17 +96,10 @@ namespace SugarNode.Editor
         public override void OnSelected()
         {
             base.OnSelected();
-            // OnNodeSelected?.Invoke(this);
+            OnNodeSelected?.Invoke(this);
             // NodeEditorWindow.Instance.SetSelectionNoEvent(this.node);
             Selection.activeObject = node;
-            // ShowGUI();
         }
-        public override void OnUnselected()
-        {
-            base.OnUnselected();
-
-        }
-
         private void SetTipsText()
         {
             var titleTips = this.Q<Label>("title-Tips");
@@ -89,7 +109,7 @@ namespace SugarNode.Editor
         {
             var root = this.Q("BackGround");
             float minWidth = NodeAttributeHandler.Instance.GetNodeWidth(node.GetType());
-            root.style.minWidth = minWidth > 0 ? minWidth : StyleKeyword.None;
+            root.style.minWidth = minWidth > 0 ? minWidth : StyleKeyword.Auto;
         }
         private void SetColor()
         {
@@ -112,118 +132,6 @@ namespace SugarNode.Editor
             body.style.borderRightColor = titleColor;
             title.style.backgroundColor = titleColor;
             body.style.backgroundColor = bgColor;
-        }
-        UnityEditor.Editor editor;
-        IMGUIContainer imGUI;
-        private void DrawFullGUI()
-        {
-            /* void DrawNodeInspector()
-            {
-#if ODIN_INSPECTOR
-                if (!editor)
-                    editor = OdinEditor.CreateEditor(node);
-#else
-            if (!editor)
-                editor = UnityEditor.Editor.CreateEditor(node);
-#endif
-                editor.OnInspectorGUI();
-            } */
-            // imGUI = new IMGUIContainer(DrawNodeInspector);
-            // content.Add(imGUI);
-            content.Add(DrawPortWithVisualElement());
-            content.style.display = DisplayStyle.Flex;
-            inputContainer.style.display = DisplayStyle.None;
-            outputContainer.style.display = DisplayStyle.None;
-            // DrawPortWithVisualElement();
-        }
-        private void HideGUI()
-        {
-            // content.Remove(imGUI);
-            // imGUI = null;
-            // UnityEngine.Object.DestroyImmediate(editor);
-            content.Clear();
-            content.style.display = DisplayStyle.None;
-            // inputContainer.style.display = DisplayStyle.Flex;
-            // outputContainer.style.display = DisplayStyle.Flex;
-
-        }
-
-        SerializedObject serializedObject;
-        private VisualElement DrawPortWithVisualElement()
-        {
-            var visualElement = new VisualElement();
-            visualElement.style.flexDirection = FlexDirection.Column;
-            serializedObject = new SerializedObject(node);
-            var serializedProperty = serializedObject.GetIterator();
-            bool enterChild = true;
-            while (true)
-            {
-                bool next;
-                if (serializedProperty.name == "m_Script")//跳过脚本自己的序列化
-                {
-                    serializedProperty.NextVisible(true);
-                    continue;
-                }
-                /* var propertyType = serializedProperty.serializedObject.targetObject.GetType()
-                    .GetField(serializedProperty.name,
-                    BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
-                    ?.FieldType;
-
-                bool isPort = propertyType != null && typeof(Port).IsAssignableFrom(propertyType);
-                bool isPortList = propertyType != null && IsBaseClassOfGeneric(propertyType, typeof(ListPort<>));
-                if (isPort || isPortList)
-                {
-                    visualElement.Add(DrawPort(serializedProperty));
-                    next = serializedProperty.NextVisible(false);
-                }
-                else
-                {
-                    var field = new PropertyField(serializedProperty);
-                    field.BindProperty(serializedProperty);
-                    field.style.flexGrow = 0;
-                    field.style.flexShrink = 1;
-                    field.style.paddingLeft = 18;
-                    field.style.paddingRight = 18;
-                    visualElement.Add(field);
-                    next = serializedProperty.NextVisible(enterChild);
-                    enterChild = false;
-                } */
-
-                {
-                    var field = new PropertyField(serializedProperty);
-                    field.BindProperty(serializedProperty);
-                    visualElement.Add(field);
-                    next = serializedProperty.NextVisible(enterChild);
-                    enterChild = false;
-                }
-                if (!next) break;
-            }
-            MarkDirtyRepaint();
-            return visualElement;
-        }
-        private VisualElement DrawPort(SerializedProperty serializedProperty)
-        {
-            var field = new PropertyField(serializedProperty);
-            field.BindProperty(serializedProperty);
-            return field;
-        }
-        static bool IsBaseClassOfGeneric(Type derivedType, Type baseGenericType)
-        {
-            if (!baseGenericType.IsGenericTypeDefinition)
-            {
-                throw new ArgumentException("baseGenericType 必须是泛型类型的定义。");
-            }
-
-            Type baseType = baseGenericType.GetGenericTypeDefinition();
-            //往derivedType的基类遍历，判断derivedType是不是baseGenericType的子类
-            while (derivedType != null)
-            {
-                if (derivedType.IsGenericType && derivedType.GetGenericTypeDefinition() == baseType)
-                    return true;
-                derivedType = derivedType.BaseType;
-            }
-
-            return false;
         }
     }
 }
