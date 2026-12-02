@@ -1,6 +1,379 @@
-GridBackground{
-    --grid-background-color: rgb(40,40,40);
-    --line-color: rgba(193,196,192,0.1);
-    --thick-line-color: rgba(193,196,192,0.1);
-    --spacing: 15;
+.sugar-workspace {
+    flex-grow: 1;
+    background-color: #141a23;
+    color: #dbe5f0;
+}
+
+.sugar-header, .sugar-footer, .sugar-row, .sugar-canvas-tools {
+    flex-direction: row;
+    align-items: center;
+}
+
+.sugar-header {
+    min-height: 58px;
+    padding-left: 16px;
+    padding-right: 16px;
+    background-color: #19222e;
+    border-bottom-width: 1px;
+    border-bottom-color: #313f50;
+}
+
+.sugar-mark {
+    color: #8ce5c8;
+    font-size: 22px;
+    margin-right: 8px;
+}
+
+.sugar-brand {
+    color: #f0f6fb;
+    font-size: 17px;
+    -unity-font-style: bold;
+    margin-right: 12px;
+}
+
+#header-rule {
+    width: 1px;
+    height: 26px;
+    background-color: #405064;
+    margin-right: 13px;
+}
+
+.sugar-document {
+    flex-shrink: 1;
+    min-width: 65px;
+}
+
+.sugar-document-title {
+    color: #f0f6fb;
+    font-size: 14px;
+    -unity-font-style: bold;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.sugar-muted {
+    color: #9cacc0;
+    font-size: 11px;
+    white-space: normal;
+}
+
+.sugar-button, .sugar-menu, .sugar-icon-button, .sugar-port-list Button {
+    min-height: 25px;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: #253344;
+    border-top-color: #41546a;
+    border-right-color: #41546a;
+    border-bottom-color: #41546a;
+    border-left-color: #41546a;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+    color: #e0eaf5;
+}
+
+.sugar-button:hover, .sugar-menu:hover, .sugar-icon-button:hover, .sugar-port-list Button:hover {
+    background-color: #364a60;
+}
+
+.sugar-button:active, .sugar-menu:active {
+    background-color: #475c72;
+}
+
+.sugar-save, .sugar-primary {
+    background-color: #286453;
+    border-top-color: #5ab69b;
+    border-right-color: #5ab69b;
+    border-bottom-color: #5ab69b;
+    border-left-color: #5ab69b;
+    color: #e3fff5;
+    -unity-font-style: bold;
+}
+
+.sugar-save:hover, .sugar-primary:hover {
+    background-color: #327f69;
+}
+
+.sugar-body {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.sugar-navigator {
+    background-color: #19222e;
+    width: 205px;
+    min-width: 160px;
+    flex-shrink: 1;
+    padding: 14px 12px 8px 12px;
+    border-right-width: 1px;
+    border-right-color: #324153;
+}
+
+.sugar-inspector {
+    background-color: #19222e;
+    width: 310px;
+    min-width: 230px;
+    flex-shrink: 1;
+    padding: 14px 12px 8px 12px;
+    border-left-width: 1px;
+    border-left-color: #324153;
+}
+
+.sugar-overline {
+    color: #89b9c6;
+    -unity-font-style: bold;
+    font-size: 10px;
+    margin-bottom: 9px;
+}
+
+.sugar-section-title {
+    color: #e9f1fb;
+    font-size: 12px;
+    -unity-font-style: bold;
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+.sugar-navigator .unity-base-field {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.sugar-navigator .unity-base-field__label {
+    min-width: 52px;
+    width: 64px;
+    color: #a1b3c9;
+}
+
+.sugar-filter {
+    margin-top: 12px;
+    margin-bottom: 9px;
+    flex-shrink: 0;
+    height: 24px;
+}
+
+.sugar-node-list, .sugar-inspector-scroll {
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.sugar-node-list-item {
+    -unity-text-align: middle-left;
+    margin-top: 3px;
+    margin-left: 0;
+    margin-right: 1px;
+    min-height: 30px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    background-color: #202c39;
+}
+
+.sugar-node-list-active {
+    background-color: #284b4b;
+}
+
+.sugar-work {
+    min-width: 300px;
+    flex-grow: 1;
+}
+
+.sugar-canvas {
+    flex-grow: 1;
+    background-color: #141b25;
+}
+
+.sugar-grid {
+    --grid-background-color: #141b25;
+    --line-color: #273342;
+    --thick-line-color: #3a4a5e;
+    --spacing: 22;
+}
+
+.sugar-canvas-tools {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 10px;
+    min-height: 33px;
+    padding: 3px 5px 3px 5px;
+    background-color: #1d2835;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.sugar-canvas-tools .sugar-button {
+    min-height: 23px;
+    margin-top: 1px;
+    margin-bottom: 1px;
+}
+
+.sugar-zoom {
+    width: 41px;
+    -unity-text-align: middle-center;
+    color: #adbecf;
+    font-size: 11px;
+}
+
+.sugar-empty {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 30%;
+    align-items: center;
+    padding: 20px;
+    background-color: #1b2633;
+    border-top-width: 1px;
+    border-top-color: #42556b;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.sugar-empty-icon {
+    color: #8ce5c8;
+    font-size: 24px;
+    margin-bottom: 6px;
+}
+
+.sugar-empty-title {
+    color: #edf4fa;
+    font-size: 17px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.sugar-empty-copy {
+    color: #a7b9cd;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    font-size: 12px;
+    margin: 8px 0 12px 0;
+}
+
+.sugar-footer {
+    min-height: 27px;
+    padding-left: 13px;
+    padding-right: 13px;
+    background-color: #19222e;
+    border-top-width: 1px;
+    border-top-color: #314153;
+}
+
+.sugar-count {
+    color: #aabdd1;
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.sugar-node #node-border {
+    border-top-left-radius: 9px;
+    border-top-right-radius: 9px;
+    border-bottom-left-radius: 9px;
+    border-bottom-right-radius: 9px;
+    background-color: #202d3b;
+}
+
+.sugar-node #title, .sugar-node-heading {
+    background-color: #2a3950;
+    border-left-width: 3px;
+    min-height: 27px;
+}
+
+.sugar-node #title-label {
+    color: #f2f6fd;
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+.sugar-node-tag {
+    color: #a9c4d8;
+    background-color: #28384d;
+    -unity-font-style: bold;
+    font-size: 9px;
+    padding: 4px 7px 2px 7px;
+    margin: 0;
+}
+
+.sugar-node #contents, .sugar-node .node-contents {
+    background-color: #202d3b;
+}
+
+.sugar-node #input, .sugar-node #output {
+    background-color: #202d3b;
+}
+
+.sugar-node Port Label {
+    color: #d3e1ee;
+    font-size: 11px;
+}
+
+.sugar-node-summary {
+    white-space: normal;
+    max-height: 52px;
+    overflow: hidden;
+    font-size: 11px;
+    color: #b4c3d6;
+    margin: 3px 7px 8px 7px;
+}
+
+.sugar-port-list {
+    background-color: #1c2937;
+    padding: 6px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.sugar-port-row {
+    background-color: #253344;
+    margin-top: 3px;
+    padding: 4px 3px 4px 3px;
+    border-left-width: 2px;
+    border-left-color: #3b5368;
+}
+
+.sugar-port-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 40px;
+}
+
+.sugar-port-name .unity-base-field__input {
+    min-width: 0;
+}
+
+.sugar-port-list .sugar-icon-button {
+    width: 22px;
+    min-width: 22px;
+    min-height: 20px;
+    flex-shrink: 0;
+    margin: 1px;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+.sugar-grip {
+    color: #8bc8c2;
+    width: 19px;
+    flex-shrink: 0;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+}
+
+.sugar-drag-source {
+    opacity: 0.65;
+}
+
+.sugar-drag-target {
+    border-left-color: #8ce5c8;
+    background-color: #314b54;
 }

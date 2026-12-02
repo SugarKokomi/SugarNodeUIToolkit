@@ -1,181 +1,302 @@
-using UnityEditor;
-using UnityEngine;
-using UnityEditor.Experimental.GraphView;
-using UnityEngine.UIElements;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using PortElement = UnityEditor.Experimental.GraphView.Port;
-using System;
+using UnityEditor;
+using UnityEditor.Experimental.GraphView;
+using UnityEngine;
+using UnityEngine.UIElements;
+using PortView = UnityEditor.Experimental.GraphView.Port;
 
 namespace SugarNode.Editor
 {
-    public class NodeGridElement : GraphView
+    public sealed class NodeGridElement : GraphView
     {
-        public new class UxmlFactory : UxmlFactory<NodeGridElement, UxmlTraits> { }
+        internal Graph Model { get; private set; }
+        internal event Action Changed;
+        internal event Action SelectionUpdated;
+        internal event Action<Vector2, Vector2> SearchRequested;
+        internal event Action<string> Message;
+        private readonly Dictionary<string, SugarPortView> portViews = new Dictionary<string, SugarPortView>();
+        private readonly Dictionary<string, NodeElement> nodeViews = new Dictionary<string, NodeElement>();
+        private bool rebuilding;
+        private bool selectionQueued;
+        private const string ClipboardPrefix = "SugarNode.Selection/v1\n";
+
+        internal Node SelectedNode => selection.OfType<NodeElement>().FirstOrDefault()?.Model;
+        internal Vector2 Center
+        {
+            get
+            {
+                var center = contentViewContainer.WorldToLocal(worldBound.center);
+                return float.IsNaN(center.x) || float.IsNaN(center.y) ? new Vector2(80, 90) : center;
+            }
+        }
+
         public NodeGridElement()
         {
-            Insert(0, new GridBackground());
-            this.AddManipulator(new ContentZoomer());// 添加视图缩放
-            this.AddManipulator(new ContentDragger());// 添加视图拖拽
-            this.AddManipulator(new SelectionDragger());// 添加选中对象拖拽
-            this.AddManipulator(new RectangleSelector());// 添加框选
-            var styleSheet = Resources.Load<StyleSheet>("NodeEditorWindow_StyleSheet");
-            styleSheets.Add(styleSheet);
+            AddToClassList("sugar-canvas");
+            var grid = new GridBackground();
+            grid.AddToClassList("sugar-grid");
+            Insert(0, grid);
+            SetupZoom(0.25f, 2f);
+            this.AddManipulator(new ContentDragger());
+            this.AddManipulator(new SelectionDragger());
+            this.AddManipulator(new RectangleSelector());
+            graphViewChanged = ApplyViewChange;
+            serializeGraphElements = Copy;
+            canPasteSerializedData = data => Model != null && data != null && data.StartsWith(ClipboardPrefix, StringComparison.Ordinal);
+            unserializeAndPaste = (_, data) => Paste(data);
+            RegisterCallback<MouseDownEvent>(evt => { if (evt.button == 0) QueueSelectionUpdate(); });
         }
 
-        internal static GraphViewChange OnGraphViewChanged(GraphViewChange graphViewChange)
+        internal void Load(Graph graph)
         {
-            if (graphViewChange.edgesToCreate != null)
-            {
-                foreach (var edge in graphViewChange.edgesToCreate)
-                {
-                    var inputNodeUI = edge.input.node as NodeElement;
-                    var outputNodeUI = edge.output.node as NodeElement;
-                    NodeEditorWindow.activeGraph.ConnectPort(
-                        outputNodeUI.uiPairsPort[edge.output],
-                        inputNodeUI.uiPairsPort[edge.input]);
-                }
-            }
-            else if (graphViewChange.elementsToRemove != null)
-            {
-                foreach (var element in graphViewChange.elementsToRemove)
-                {
-                    if (element is Edge edge)
-                    {
-                        var inputNodeUI = edge.input.node as NodeElement;
-                        var outputNodeUI = edge.output.node as NodeElement;
-                        NodeEditorWindow.activeGraph.DisConnectPort(
-                            outputNodeUI.uiPairsPort[edge.output],
-                            inputNodeUI.uiPairsPort[edge.input]);
-                    }
-                }
-            }
-            return graphViewChange;
+            Model = graph;
+            Rebuild();
+            if (graph != null && graph.Nodes.Count > 0) schedule.Execute(() => FrameAll()).ExecuteLater(60);
+            else UpdateViewTransform(Vector3.zero, Vector3.one);
         }
 
-        // 右键创建节点，或者创建节点图
+        internal void Rebuild(string selectId = null)
+        {
+            var picked = new HashSet<string>(selection.OfType<NodeElement>().Select(node => node.Model.guid));
+            if (selectId != null)
+            {
+                picked.Clear();
+                picked.Add(selectId);
+            }
+
+            rebuilding = true;
+            try
+            {
+                ClearSelection();
+                DeleteElements(graphElements.ToList());
+                nodeViews.Clear();
+                portViews.Clear();
+                if (Model == null) return;
+
+                Model.TryBuildAllRuntimeCache();
+                foreach (var node in Model.Nodes)
+                {
+                    if (node == null || nodeViews.ContainsKey(node.guid)) continue;
+                    var view = new NodeElement(node, this, QueueSelectionUpdate);
+                    nodeViews.Add(node.guid, view);
+                    AddElement(view);
+                    foreach (var pair in view.Ports)
+                        portViews.TryAdd(pair.Key, (SugarPortView)pair.Value);
+                    if (picked.Contains(node.guid)) AddToSelection(view);
+                }
+
+                foreach (var edge in Model.Edges)
+                {
+                    if (edge == null || string.IsNullOrEmpty(edge.output) || string.IsNullOrEmpty(edge.input)) continue;
+                    if (portViews.TryGetValue(edge.output, out var output) && portViews.TryGetValue(edge.input, out var input)
+                        && output.Model is OutputPort modelOutput && modelOutput.Connections.Contains(input.Model))
+                        AddElement(output.ConnectTo(input));
+                }
+            }
+            finally
+            {
+                rebuilding = false;
+                QueueSelectionUpdate();
+            }
+        }
+
+        internal void Inspect(Node node, bool frame)
+        {
+            if (node == null || !nodeViews.TryGetValue(node.guid, out var view)) return;
+            ClearSelection();
+            AddToSelection(view);
+            if (frame) FrameSelection();
+            QueueSelectionUpdate();
+        }
+
+        internal void RefreshNode(Node node)
+        {
+            if (node != null && nodeViews.TryGetValue(node.guid, out var view)) view.RefreshContent();
+        }
+
+        internal Node Create(Type type, Vector2 position)
+        {
+            var node = GraphEditing.CreateNode(Model, type, position);
+            Rebuild(node.guid);
+            Changed?.Invoke();
+            return node;
+        }
+
+        internal void CommitConnection(Edge edge)
+        {
+            if (Model == null || edge.output?.userData is not OutputPort output || edge.input?.userData is not InputPort input
+                || !Model.CanConnect(output, input, true))
+                return;
+
+            GraphEditing.Edit(Model, "Connect ports", () => Model.ConnectPort(output, input, true));
+            schedule.Execute(() => Rebuild());
+            Changed?.Invoke();
+        }
+
+        public override List<PortView> GetCompatiblePorts(PortView startPort, NodeAdapter nodeAdapter)
+        {
+            if (Model == null) return new List<PortView>();
+            return ports.Where(port => startPort.userData is OutputPort output && port.userData is InputPort input
+                ? Model.CanConnect(output, input, true)
+                : port.userData is OutputPort source && startPort.userData is InputPort target
+                    && Model.CanConnect(source, target, true)).ToList();
+        }
+
         public override void BuildContextualMenu(ContextualMenuPopulateEvent evt)
         {
-            if (NodeEditorWindow.activeGraph)
-            {
-                var allNodesWhichCanCreateInThisGraph = NodeAttributeHandler.Instance.GetGraphAllowNodesType(NodeEditorWindow.activeGraph.GetType());
-                Vector2 mousePositionInGridSpace = this.contentViewContainer.WorldToLocal(evt.mousePosition);
-                foreach (var nodeType in allNodesWhichCanCreateInThisGraph)
-                {
-                    evt.menu.AppendAction(NodeAttributeHandler.Instance.GetNodeCreateMenu(nodeType),
-                        _ => CreateNode(nodeType, mousePositionInGridSpace));
-                }
-                BuildOtherMenu(evt);
-            }
-            else
-            {
-                var allGraphWhichCanInstantiate = NodeAttributeHandler.Instance.GetAllGraphType();
-                foreach (var graphType in allGraphWhichCanInstantiate)
-                {
-                    var attribute = NodeAttributeHandler.Instance.GetGraphCreateMenu(graphType);
-                    evt.menu.AppendAction(attribute.menuName,
-                        _ => CreateGraph(graphType, attribute.fileName));
-                }
-            }
-        }
-        private void BuildOtherMenu(ContextualMenuPopulateEvent evt)
-        {
+            if (Model == null) return;
+            var panelPosition = evt.mousePosition;
+            var graphPosition = contentViewContainer.WorldToLocal(panelPosition);
+            evt.menu.AppendAction("Add node…", _ => SearchRequested?.Invoke(panelPosition, graphPosition));
+            evt.menu.AppendAction("Frame all", _ => FrameAll(), _ => Model.Nodes.Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
             evt.menu.AppendSeparator();
-            evt.menu.AppendAction("刷新", _ => RePaint());
+            base.BuildContextualMenu(evt);
         }
-        //Delect键删除节点
-        public override EventPropagation DeleteSelection()
+
+        private GraphViewChange ApplyViewChange(GraphViewChange change)
         {
-            foreach (GraphElement element in selection.Cast<GraphElement>())
+            if (rebuilding || Model == null) return change;
+            if (change.movedElements != null)
             {
-                if (element is NodeElement nodeUI)
-                    DeleteNode(nodeUI.node);
-            }
-            return base.DeleteSelection();
-        }
-        void CreateNode(Type type, Vector2 mousePositionInGridSpace)
-        {
-            if (NodeEditorWindow.activeGraph)
-            {
-                Node node = ScriptableObject.CreateInstance(type) as Node;
-                node.name = NodeAttributeHandler.Instance.GetNodeDefaultName(type);
-                node.gridPos = mousePositionInGridSpace;
-                node.guid = GUID.Generate().ToString();
-                NodeEditorWindow.activeGraph.AddNode(node);
-                // 创建节点UI，并且添加到节点图中
-                AddElement(new NodeElement(node));
-            }
-            else Debug.Log("请先选择激活一个Graph对象");
-        }
-        void CreateGraph(Type type, string fileName)
-        {
-            //获取当前Project窗口选中的一个文件夹
-            string GetSelectObjectFolder()
-            {
-                var activeObject = Selection.activeObject;
-                if (activeObject != null)
+                var positions = change.movedElements.OfType<NodeElement>()
+                    .Where(view => view.Model.gridPos != view.GetPosition().position)
+                    .ToDictionary(view => view.Model, view => view.GetPosition().position);
+                if (positions.Count > 0)
                 {
-                    string activePath = AssetDatabase.GetAssetPath(activeObject);
-                    if (System.IO.Directory.Exists(activePath))
-                        return activePath;
-                    else // 如果选中的对象不是一个文件夹，找到其所在的文件夹
-                        return System.IO.Path.GetDirectoryName(activePath);
+                    GraphEditing.MoveNodes(Model, positions);
+                    Changed?.Invoke();
                 }
-                else return "Assets";
             }
-            // ProjectWindowUtil.CreateAsset(graph, $"Assets/{fileName}.asset");//这个是直接创建物体，不会挂起线程
-            string path = EditorUtility.SaveFilePanel($"保存{fileName}", GetSelectObjectFolder(), $"{fileName}", "asset");//这个玩意儿会把进程暂停在这句
-            if (string.IsNullOrEmpty(path))
-                return;
-            path = FileUtil.GetProjectRelativePath(path);
-            var graph = ScriptableObject.CreateInstance(type);
-            AssetDatabase.CreateAsset(graph, path);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            NodeEditorWindow.Instance.TrySwitchGraphAndRepaint(graph as Graph);
-        }
-        void DeleteNode(Node node)
-        {
-            NodeEditorWindow.activeGraph.DeleteNode(node);
-        }
-        public void RePaint()
-        {
-            graphViewChanged -= OnGraphViewChanged;
-            DeleteElements(graphElements);
-            if (NodeEditorWindow.activeGraph)
+
+            if (change.elementsToRemove != null && change.elementsToRemove.Count > 0)
             {
-                List<NodeElement> nodeElements = new List<NodeElement>();
-                foreach (var node in NodeEditorWindow.activeGraph.Nodes)
+                var removed = change.elementsToRemove.OfType<NodeElement>().Select(view => view.Model).ToArray();
+                if (!GraphEditing.CanDelete(Model, removed))
                 {
-                    var nodeElement = new NodeElement(node);
-                    AddElement(nodeElement);//绘制所有的Node
-                    nodeElements.Add(nodeElement);//添加到缓存
+                    Message?.Invoke("This graph requires the selected node type.");
+                    change.elementsToRemove.Clear();
+                    return change;
                 }
-                //等节点全部绘制完后，再绘制线条
-                foreach (var nodeElement in nodeElements)//遍历每个节点
+
+                var disconnected = change.elementsToRemove.OfType<Edge>()
+                    .Where(edge => edge.output?.userData is OutputPort && edge.input?.userData is InputPort)
+                    .Select(edge => new GraphEdge(((Port)edge.output.userData).Guid, ((Port)edge.input.userData).Guid)).ToArray();
+                if (removed.Length > 0 || disconnected.Length > 0)
                 {
-                    IEnumerable<PortElement> outputPorts = nodeElement.uiPairsPort.Keys.Where(port => port.direction == Direction.Output);//获取UI上所有的输出端口
-                    foreach (var outputPort in outputPorts)//遍历节点UI的Output Port，绘制每一条连接
+                    GraphEditing.Delete(Model, removed, disconnected);
+                    schedule.Execute(() => Rebuild());
+                    Changed?.Invoke();
+                }
+            }
+            return change;
+        }
+
+        private void QueueSelectionUpdate()
+        {
+            if (rebuilding || selectionQueued) return;
+            selectionQueued = true;
+            schedule.Execute(() =>
+            {
+                selectionQueued = false;
+                SelectionUpdated?.Invoke();
+            });
+        }
+
+        [Serializable]
+        private sealed class ClipboardNode
+        {
+            public string type;
+            public string title;
+            public string json;
+            public Vector2 position;
+        }
+
+        [Serializable]
+        private sealed class ClipboardGraph
+        {
+            public List<ClipboardNode> nodes = new List<ClipboardNode>();
+            public List<GraphEdge> edges = new List<GraphEdge>();
+        }
+
+        private string Copy(IEnumerable<GraphElement> elements)
+        {
+            if (Model == null) return string.Empty;
+            var copied = new ClipboardGraph();
+            var ids = new HashSet<string>();
+            foreach (var view in elements.OfType<NodeElement>())
+            {
+                var node = view.Model;
+                copied.nodes.Add(new ClipboardNode
+                {
+                    type = node.GetType().AssemblyQualifiedName,
+                    title = node.name,
+                    json = EditorJsonUtility.ToJson(node),
+                    position = node.gridPos
+                });
+                foreach (var port in node.Inputs.Cast<Port>().Concat(node.Outputs)) ids.Add(port.Guid);
+            }
+
+            if (copied.nodes.Count == 0) return string.Empty;
+            copied.edges.AddRange(Model.Edges.Where(edge => edge != null && ids.Contains(edge.output) && ids.Contains(edge.input)));
+            return ClipboardPrefix + JsonUtility.ToJson(copied);
+        }
+
+        private void Paste(string data)
+        {
+            if (Model == null || data == null || !data.StartsWith(ClipboardPrefix, StringComparison.Ordinal)) return;
+            var pasted = new List<Node>();
+            try
+            {
+                var clipboard = JsonUtility.FromJson<ClipboardGraph>(data.Substring(ClipboardPrefix.Length));
+                if (clipboard?.nodes == null || clipboard.nodes.Count == 0) return;
+                var types = NodeAttributeHandler.Instance.GetAllowedNodeTypes(Model)
+                    .ToDictionary(type => type.AssemblyQualifiedName);
+                var topLeft = new Vector2(clipboard.nodes.Min(node => node.position.x), clipboard.nodes.Min(node => node.position.y));
+                var idMap = new Dictionary<string, string>();
+                foreach (var item in clipboard.nodes)
+                {
+                    if (item.type == null || !types.TryGetValue(item.type, out var type))
+                        throw new InvalidOperationException("The destination graph does not allow one of the copied nodes.");
+
+                    var node = (Node)ScriptableObject.CreateInstance(type);
+                    pasted.Add(node);
+                    EditorJsonUtility.FromJsonOverwrite(item.json, node);
+                    node.name = item.title;
+                    node.m_graph = null;
+                    node.guid = Guid.NewGuid().ToString("N");
+                    node.gridPos = Center + item.position - topLeft + new Vector2(22, 22);
+                    node.RebuildPorts();
+                    foreach (var port in node.Inputs.Cast<Port>().Concat(node.Outputs))
                     {
-                        IEnumerable<string> guids = NodeEditorWindow.activeGraph.GetOutputPort(nodeElement.uiPairsPort[outputPort]).connectionsGUID;//获取连接的每个输入端口的guid
-                        foreach (var guid in guids)//遍历每个与自己（输出端口）所连接的输入端口,用一条线连接上
-                        {
-                            Edge edge = outputPort.ConnectTo(NodeElement.uiPairsPortReverse[guid]);
-                            AddElement(edge);
-                        }
+                        var old = port.Guid;
+                        port.m_guid = Guid.NewGuid().ToString("N");
+                        if (port is OutputPort output) output.m_connectionsGUID?.Clear();
+                        idMap.Add(old, port.Guid);
                     }
                 }
-            }
-            graphViewChanged += OnGraphViewChanged;
 
-        }
-        /// <summary> 获取Port的可连接Port列表 </summary>
-        public override List<PortElement> GetCompatiblePorts(PortElement startPort, NodeAdapter nodeAdapter)
-        {
-            return ports.Where(
-                endPort => endPort.direction != startPort.direction &&
-                endPort.node != startPort.node
-            ).ToList();
+                GraphEditing.AddNodes(Model, pasted, "Paste nodes", () =>
+                {
+                    foreach (var edge in clipboard.edges)
+                    {
+                        if (idMap.TryGetValue(edge.output, out var output) && idMap.TryGetValue(edge.input, out var input))
+                            Model.ConnectPort(output, input);
+                    }
+                });
+                Rebuild(pasted[0].guid);
+                foreach (var node in pasted.Skip(1)) AddToSelection(nodeViews[node.guid]);
+                Changed?.Invoke();
+            }
+            catch (Exception error)
+            {
+                foreach (var node in pasted)
+                {
+                    if (node != null && node.graph == null) UnityEngine.Object.DestroyImmediate(node);
+                }
+                Message?.Invoke(error.Message);
+            }
         }
     }
 }

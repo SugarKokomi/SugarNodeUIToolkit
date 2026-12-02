@@ -1,0 +1,195 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3173124284245782350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd6a801f4f7c47afb2918d3fc45a652e, type: 3}
+  m_Name: Base reward
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: f5cc94f524eb479498167613aae6a34c
+  gridPos: {x: 25, y: 40}
+  operation: 0
+  constant: 3
+  a:
+    m_guid: 757a595d7e524848b94df76ace891949
+    portName: A
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  b:
+    m_guid: edc4f031d321406298b6e0ba43635caf
+    portName: B
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  result:
+    m_guid: a279c28bbfa64ff0a2230447c843b7a9
+    portName: Result
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
+--- !u!114 &-1618725673300378757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd6a801f4f7c47afb2918d3fc45a652e, type: 3}
+  m_Name: Result
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 754e6b644112428f842e0f93bafa7c5e
+  gridPos: {x: 615, y: 160}
+  operation: 2
+  constant: 0
+  a:
+    m_guid: d82e34f79ca84dc68246e630b5c2d008
+    portName: A
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  b:
+    m_guid: e1b6d5339c0644d1a04569cde2b33a1b
+    portName: B
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  result:
+    m_guid: 26e7e0268d7c41f59862a16b674a01b6
+    portName: Result
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9b2408c5a814d5c94f7dae8df63995e, type: 3}
+  m_Name: 02 Typed Calculation
+  m_EditorClassIdentifier: 
+  nodes:
+  - {fileID: -3173124284245782350}
+  - {fileID: 8575423601414921910}
+  - {fileID: 123327745048247837}
+  - {fileID: 8512011596112168302}
+  - {fileID: -1618725673300378757}
+  edges:
+  - output: a279c28bbfa64ff0a2230447c843b7a9
+    input: 8dfac5da16a94af593143c37125819d1
+  - output: 6a16cffac97c49aea2caec5d469d28bd
+    input: 687c46f6c0e04902a82d171aeb146940
+  - output: a43d215fcd9b4ce7be700352aaeafeb8
+    input: d82e34f79ca84dc68246e630b5c2d008
+  - output: b29700ea7a0144b282b2f24a535f164f
+    input: e1b6d5339c0644d1a04569cde2b33a1b
+  edgeVersion: 1
+--- !u!114 &123327745048247837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd6a801f4f7c47afb2918d3fc45a652e, type: 3}
+  m_Name: Multiplier
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 20444e3780964ce98c01b0ab6e7fd8f7
+  gridPos: {x: 320, y: 315}
+  operation: 0
+  constant: 10
+  a:
+    m_guid: c92291b08be84fc991183fddb270e721
+    portName: A
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  b:
+    m_guid: 3bf2c2839ea9474abd4449439e433332
+    portName: B
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  result:
+    m_guid: b29700ea7a0144b282b2f24a535f164f
+    portName: Result
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
+--- !u!114 &8512011596112168302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd6a801f4f7c47afb2918d3fc45a652e, type: 3}
+  m_Name: Subtotal
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: ff05027929214c2180696c2e6f8fbbc8
+  gridPos: {x: 320, y: 122}
+  operation: 1
+  constant: 0
+  a:
+    m_guid: 8dfac5da16a94af593143c37125819d1
+    portName: A
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  b:
+    m_guid: 687c46f6c0e04902a82d171aeb146940
+    portName: B
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  result:
+    m_guid: a43d215fcd9b4ce7be700352aaeafeb8
+    portName: Result
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
+--- !u!114 &8575423601414921910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd6a801f4f7c47afb2918d3fc45a652e, type: 3}
+  m_Name: Bonus
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 8f72149f452c4331b5f2999a57d0752f
+  gridPos: {x: 25, y: 205}
+  operation: 0
+  constant: 4
+  a:
+    m_guid: ec3a14dcf6224db68c3b162226452a40
+    portName: A
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  b:
+    m_guid: 0cb162a509ef4a61a773ba18e7f668d7
+    portName: B
+    m_maxConnectionCount: 1
+    defaultValue: 1
+  result:
+    m_guid: 6a16cffac97c49aea2caec5d469d28bd
+    portName: Result
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0

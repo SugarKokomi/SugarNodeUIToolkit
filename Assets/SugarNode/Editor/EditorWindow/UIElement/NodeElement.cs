@@ -1,137 +1,119 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
-using PortElement = UnityEditor.Experimental.GraphView.Port;
-using UnityEditor;
 using UnityEngine.UIElements;
-using System.Linq;
+using PortView = UnityEditor.Experimental.GraphView.Port;
 
 namespace SugarNode.Editor
 {
-    public class NodeElement : UnityEditor.Experimental.GraphView.Node
+    internal sealed class NodeElement : UnityEditor.Experimental.GraphView.Node
     {
-        public static Action<NodeElement> OnNodeSelected;
-        internal Node node;
-        internal Dictionary<PortElement, string> uiPairsPort;
-        internal static Dictionary<string, PortElement> uiPairsPortReverse;//前者的反向字典
-        // StyleSheet styleSheet;
-        public NodeElement(Node node) :
-            base(NodeEditorUtility.Instance.GetSugarNodeRootFolder() +
-            "/Editor/Resources/NodeElement_TreeAsset.uxml")
+        private readonly Label summary;
+        private readonly Label tag;
+        private readonly Action selectionChanged;
+
+        internal Node Model { get; }
+        internal Dictionary<string, PortView> Ports { get; } = new Dictionary<string, PortView>();
+
+        internal NodeElement(Node model, NodeGridElement canvas, Action selectionChanged)
         {
-            this.node = node;
-            this.title = node.name;
-            this.viewDataKey = node.guid;
+            Model = model;
+            this.selectionChanged = selectionChanged;
+            AddToClassList("sugar-node");
+            var attributes = NodeAttributeHandler.Instance;
+            var accent = attributes.GetNodeColor(model.GetType());
+            titleContainer.style.borderLeftColor = accent;
+            titleContainer.AddToClassList("sugar-node-heading");
+            style.width = attributes.GetNodeWidth(model.GetType());
 
-            style.left = node.gridPos.x;
-            style.top = node.gridPos.y;
+            tag = new Label(ObjectNamesForNode(model.GetType().Name));
+            tag.AddToClassList("sugar-node-tag");
+            tag.pickingMode = PickingMode.Ignore;
+            titleContainer.parent.Insert(titleContainer.parent.IndexOf(titleContainer), tag);
+            summary = new Label();
+            summary.AddToClassList("sugar-node-summary");
+            summary.pickingMode = PickingMode.Ignore;
+            extensionContainer.Add(summary);
 
-            uiPairsPort = new Dictionary<PortElement, string>();
-            uiPairsPortReverse ??= new Dictionary<string, PortElement>();
-
-            InitPort();
-            SetTipsText();
-            SetWidth();
-            SetColor();
-
-            /* styleSheet = Resources.Load<StyleSheet>("NodeElement_StyleSheet");
-            styleSheets.Add(styleSheet); */
-        }
-        private void InitPort()
-        {
-            foreach (var inputPort in node.Inputs)
+            foreach (var port in model.Inputs.Cast<Port>().Concat(model.Outputs))
             {
-                var portUI = base.InstantiatePort(
-                    Orientation.Horizontal,
-                    Direction.Input,
-                    PortElement.Capacity.Multi,
-                    GetPortType(inputPort)
-                );
-                portUI.portName = inputPort.PortName;
-                uiPairsPort.Add(portUI, inputPort.guid);
-                if (uiPairsPortReverse.ContainsKey(inputPort.guid))
-                    uiPairsPortReverse[inputPort.guid] = portUI;
-                else uiPairsPortReverse.Add(inputPort.guid, portUI);
-                inputContainer.Add(portUI);
+                if (Ports.ContainsKey(port.Guid)) continue;
+                var view = new SugarPortView(port, canvas);
+                Ports.Add(port.Guid, view);
+                (port is InputPort ? inputContainer : outputContainer).Add(view);
             }
-            foreach (var outputPort in node.Outputs)
-            {
-                var portUI = base.InstantiatePort(
-                    Orientation.Horizontal,
-                    Direction.Output,
-                    PortElement.Capacity.Multi,
-                    GetPortType(outputPort)
-                );
-                portUI.portName = outputPort.PortName;
-                uiPairsPort.Add(portUI, outputPort.guid);
-                if (uiPairsPortReverse.ContainsKey(outputPort.guid))
-                    uiPairsPortReverse[outputPort.guid] = portUI;
-                else uiPairsPortReverse.Add(outputPort.guid, portUI);
-                outputContainer.Add(portUI);
-            }
+
+            RefreshContent();
+            RefreshPorts();
+            RefreshExpandedState();
+            SetPosition(new Rect(model.gridPos, Vector2.zero));
         }
-        private static Type GetPortType(Port port)
+
+        internal void RefreshContent()
         {
-            Type objectType = port.GetType();
-            // 检查该类型是否是泛型类 Port<T> 的实例
-            if (objectType.IsGenericType)
-            {
-                Type tType = objectType.GetGenericTypeDefinition();
-                if (tType == typeof(InputPort<>) || tType == typeof(OutputPort<>))
-                    return objectType.GetGenericArguments()[0];
-                else return null;
-            }
-            else return null;
+            title = Model.name;
+            var text = Model.GetTips();
+            summary.text = text;
+            summary.tooltip = text;
+            summary.style.display = string.IsNullOrWhiteSpace(text) ? DisplayStyle.None : DisplayStyle.Flex;
         }
-        public override void SetPosition(Rect newPos)
-        {
-            // 将视图中节点位置设置为最新位置newPos
-            base.SetPosition(newPos);
-            // 将最新位置记录到运行时节点树中持久化存储
-            node.gridPos.x = newPos.xMin;
-            node.gridPos.y = newPos.yMin;
-            EditorUtility.SetDirty(node);
-        }
+
         public override void OnSelected()
         {
             base.OnSelected();
-            OnNodeSelected?.Invoke(this);
-            // NodeEditorWindow.Instance.SetSelectionNoEvent(this.node);
-            Selection.activeObject = node;
+            selectionChanged();
         }
-        private void SetTipsText()
+
+        public override void OnUnselected()
         {
-            var titleTips = this.Q<Label>("title-Tips");
-            titleTips.text = node.GetTips();
+            base.OnUnselected();
+            selectionChanged();
         }
-        private void SetWidth()
+
+        private static string ObjectNamesForNode(string typeName)
         {
-            var root = this.Q("BackGround");
-            float minWidth = NodeAttributeHandler.Instance.GetNodeWidth(node.GetType());
-            root.style.minWidth = minWidth > 0 ? minWidth : StyleKeyword.Auto;
+            return UnityEditor.ObjectNames.NicifyVariableName(typeName.EndsWith("Node", StringComparison.Ordinal)
+                ? typeName.Substring(0, typeName.Length - 4) : typeName);
         }
-        private void SetColor()
+    }
+
+    internal sealed class SugarPortView : PortView
+    {
+        private sealed class FlowPortType { }
+        internal Port Model { get; }
+
+        internal SugarPortView(Port model, NodeGridElement canvas)
+            : base(Orientation.Horizontal, model is InputPort ? Direction.Input : Direction.Output,
+                model.Capacity == 1 ? Capacity.Single : Capacity.Multi,
+                model.ValueType == typeof(void) ? typeof(FlowPortType) : model.ValueType)
         {
-            var body = this.Q("NodeBody");
-            var title = this.Q("title-label");
-            var color = NodeAttributeHandler.Instance.GetNodeColor(node.GetType());
+            Model = model;
+            userData = model;
+            portName = model.PortName;
+            tooltip = model.ValueType == typeof(void) ? "Flow" : model.ValueType.Name;
+            portColor = PortColor(model.ValueType);
+            m_EdgeConnector = new EdgeConnector<Edge>(new Listener(canvas));
+            this.AddManipulator(m_EdgeConnector);
+        }
 
-            var color_1 = color * 0.2f;
-            color_1.a = 1;
-            var bgColor = new StyleColor(color_1);
+        internal static Color PortColor(Type type)
+        {
+            if (type == typeof(void)) return new Color(0.78f, 0.83f, 0.88f);
+            if (type == typeof(string)) return new Color(0.73f, 0.59f, 0.96f);
+            if (type == typeof(bool)) return new Color(0.98f, 0.58f, 0.59f);
+            if (type == typeof(float) || type == typeof(int) || type == typeof(double))
+                return new Color(0.43f, 0.81f, 0.72f);
+            return new Color(0.48f, 0.70f, 0.98f);
+        }
 
-            var color_2 = color * 0.5f;
-            color_2.a = 1;
-            var titleColor = new StyleColor(color_2);
-
-
-            body.style.borderTopColor = titleColor;
-            body.style.borderBottomColor = titleColor;
-            body.style.borderLeftColor = titleColor;
-            body.style.borderRightColor = titleColor;
-            title.style.backgroundColor = titleColor;
-            body.style.backgroundColor = bgColor;
+        private sealed class Listener : IEdgeConnectorListener
+        {
+            private readonly NodeGridElement canvas;
+            internal Listener(NodeGridElement canvas) => this.canvas = canvas;
+            public void OnDropOutsidePort(Edge edge, Vector2 position) { }
+            public void OnDrop(GraphView graphView, Edge edge) => canvas.CommitConnection(edge);
         }
     }
 }

@@ -7,9 +7,9 @@ namespace SugarNode
     {
         public float width;
         /// <summary>
-        /// 在网格空间下指定节点的宽度
+        /// 指定画布在 100% 缩放时的节点宽度。
         /// </summary>
-        /// <param name="width">1代表宽为1个网格（粗稀线）</param>
+        /// <param name="width">UI Toolkit 布局点数。非正数使用默认宽度。</param>
         public NodeWidthAttribute(float width)
         {
             this.width = width;

@@ -1,0 +1,6 @@
+{
+    "name": "SugarNode.Demos.Editor",
+    "references": ["SugarNode", "SugarNode.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

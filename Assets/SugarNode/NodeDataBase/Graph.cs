@@ -1,225 +1,248 @@
-using UnityEngine;
-using UnityEditor;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 
 namespace SugarNode
 {
-    public abstract partial class Graph : ScriptableObject, ICanBulidConnectionCache
+    [Serializable]
+    public sealed class GraphEdge
     {
-        [SerializeField, HideInInspector]
-        private List<Node> nodes = new List<Node>();//Graph所管理的所有节点
-        public IEnumerable<Node> Nodes => nodes;
-        [NonSerialized]
-        private bool hadInitSelf = false, hadInitAll = false;
-        [NonSerialized]
-        private Dictionary<string, InputPort> m_allInputPortCache;
-        [NonSerialized]
-        private Dictionary<string, OutputPort> m_allOutputPortCache;
-        /// <summary> 根据guid获取一个输入端口 </summary>
-        public InputPort GetInputPort(string guid)
+        public string output;
+        public string input;
+
+        public GraphEdge(string output, string input)
         {
-            m_allInputPortCache.TryGetValue(guid, out var value);
-            return value;
+            this.output = output;
+            this.input = input;
         }
-        /// <summary> 根据guid获取一个输出端口 </summary>
-        public OutputPort GetOutputPort(string guid)
+    }
+
+    public abstract class Graph : ScriptableObject
+    {
+        [SerializeField, HideInInspector] private List<Node> nodes = new List<Node>();
+        [SerializeField, HideInInspector] private List<GraphEdge> edges = new List<GraphEdge>();
+        [SerializeField, HideInInspector] private int edgeVersion;
+
+        [NonSerialized] private Dictionary<string, Port> ports;
+        [NonSerialized] private readonly HashSet<OutputPort> evaluating = new HashSet<OutputPort>();
+        [NonSerialized] private readonly List<string> issues = new List<string>();
+
+        public IReadOnlyList<Node> Nodes => nodes;
+        public IReadOnlyList<GraphEdge> Edges { get { TryBuildAllRuntimeCache(); return edges; } }
+        public IReadOnlyList<string> Issues { get { TryBuildAllRuntimeCache(); return issues; } }
+
+        public bool Allows(Type type)
         {
-            m_allOutputPortCache.TryGetValue(guid, out var value);
-            return value;
+            if (type == null || type.IsAbstract || type.ContainsGenericParameters || !typeof(Node).IsAssignableFrom(type)) return false;
+            var rules = (OnlyAllowNodeAttribute[])Attribute.GetCustomAttributes(GetType(), typeof(OnlyAllowNodeAttribute), true);
+            return rules.Length == 0 || rules.Any(rule => rule.nodeType?.IsAssignableFrom(type) == true);
         }
-        /// <summary> 构建一个OutputPort与其下所有的InputPort的互相连接关系 </summary>
-        private void BuildRuntimeConnection(OutputPort outputPort)
+
+        public Port FindPort(string id)
         {
-            foreach (var inputPortGUID in outputPort.m_connectionsGUID)
-            {
-                var inputPort = GetInputPort(inputPortGUID);
-                if (inputPort == null)
-                {
-                    Debug.LogWarning($"构建节点连接信息失败，疑似GUID丢失：\n{inputPortGUID}");
-                    continue;
-                }
-                //建立运行时双方的连接
-                inputPort.m_connections.Add(outputPort);
-                outputPort.m_connections.Add(inputPort);
-            }
+            TryBuildAllRuntimeCache();
+            return id != null && ports.TryGetValue(id, out var port) ? port : null;
         }
-        /// <summary> 清除全部的连接缓存 </summary>
+
+        public InputPort GetInputPort(string id) => FindPort(id) as InputPort;
+        public OutputPort GetOutputPort(string id) => FindPort(id) as OutputPort;
+
         public void TryBuildAllRuntimeCache()
         {
-            //逐级构建所有运行时缓存
-            if (hadInitAll) return;
-            hadInitAll = true;
+            if (ports != null) return;
 
-            //构建Node与自己Port的互相引用
-            foreach (ICanBulidConnectionCache nodeInitializer in nodes)
-                nodeInitializer.InitCache();
-
-            //构建Graph与Port之间的引用    
-            ICanBulidConnectionCache graphInitializer = this;
-            graphInitializer.InitCache();
-
-            //初始化所有的Port
-            foreach (ICanBulidConnectionCache portInitializer in m_allInputPortCache.Values)
-                portInitializer.InitCache();
-            foreach (ICanBulidConnectionCache portInitializer in m_allOutputPortCache.Values)
-                portInitializer.InitCache();
-
-            //初始化完毕，将两个Port之间互相引用起来
-            foreach (var outputPort in m_allOutputPortCache.Values)
-                BuildRuntimeConnection(outputPort);
-        }
-        public void TryClearAllRuntimeCache()
-        {
-            //逐级清除所有运行时缓存
-            if (!hadInitAll) return;
-            hadInitAll = false;
-
-            //清除Port与Port之间的连接引用
-            foreach (ICanClearConnectionCache inputPortDisposer in m_allInputPortCache.Values)
-                inputPortDisposer.DisposeCache();
-            foreach (ICanClearConnectionCache outputPortDisposer in m_allOutputPortCache.Values)
-                outputPortDisposer.DisposeCache();
-
-            //清除Node与Port之间的引用
-            foreach (ICanBulidConnectionCache nodeDisposer in nodes)
-                nodeDisposer.DisposeCache();
-
-            //清除Graph与Port之间的引用
-            ICanBulidConnectionCache graphDisposer = this;
-            graphDisposer.DisposeCache();
-        }
-        void ICanBulidConnectionCache.InitCache()
-        {
-            if (hadInitSelf) return;
-            hadInitSelf = true;
-            m_allInputPortCache = new Dictionary<string, InputPort>();
-            m_allOutputPortCache = new Dictionary<string, OutputPort>();
-            //构建自己对Port的引用
+            var index = new Dictionary<string, Port>(StringComparer.Ordinal);
+            var nodeIds = new HashSet<string>(StringComparer.Ordinal);
+            issues.Clear();
             foreach (var node in nodes)
             {
-                foreach (var input in node.Inputs)
-                    m_allInputPortCache.AddOrSetValue(input.guid, input);
-                foreach (var output in node.Outputs)
-                    m_allOutputPortCache.AddOrSetValue(output.guid, output);
+                if (node == null)
+                {
+                    issues.Add("The graph contains a missing node asset.");
+                    continue;
+                }
+
+                node.m_graph = this;
+                if (string.IsNullOrEmpty(node.guid)) node.guid = Guid.NewGuid().ToString("N");
+                if (!nodeIds.Add(node.guid)) issues.Add($"Duplicate node ID on {node.name}.");
+                node.RebuildPorts();
+                foreach (var port in node.Inputs.Cast<Port>().Concat(node.Outputs))
+                {
+                    if (!index.TryAdd(port.Guid, port)) issues.Add($"Duplicate port ID on {node.name}: {port.PortName}.");
+                }
             }
-        }
-        void ICanClearConnectionCache.DisposeCache()
-        {
-            if (!hadInitSelf) return;
-            hadInitSelf = false;
-            //清除自己与Port之间的引用
-            m_allInputPortCache.Clear();
-            m_allOutputPortCache.Clear();
-            m_allInputPortCache = null;
-            m_allOutputPortCache = null;
-        }
-    }
-#if UNITY_EDITOR
-    partial class Graph
-    {
-        public void ConnectPort(string outputPortGUID, string inputPortGUID)
-        {
-            var output = GetOutputPort(outputPortGUID);
-            var input = GetInputPort(inputPortGUID);
-            if (input == null || output == null) return;
-            ConnectPort(output, input);
-        }
-        public void ConnectPort(OutputPort outputPort, InputPort inputPort)
-        {
-            if (!outputPort.m_connectionsGUID.Contains(inputPort.guid))
-                outputPort.m_connectionsGUID.Add(inputPort.guid);
-            outputPort.m_connections.Add(inputPort);
-            inputPort.m_connections.Add(outputPort);
-            EditorUtility.SetDirty(this);
-            // AssetDatabase.SaveAssets();//可用于AutoSave
-        }
-        public void DisConnectPort(string outputPortGUID, string inputPortGUID)
-        {
-            var output = GetOutputPort(outputPortGUID);
-            var input = GetInputPort(inputPortGUID);
-            if (input == null || output == null) return;
-            DisConnectPort(output, input);
-        }
-        public void DisConnectPort(OutputPort outputPort, InputPort inputPort)
-        {
-            outputPort.m_connectionsGUID.Remove(inputPort.guid);
-            outputPort.m_connections.Remove(inputPort);
-            inputPort.m_connections.Remove(outputPort);
-            EditorUtility.SetDirty(this);
-            // AssetDatabase.SaveAssets();
-        }
-        /// <summary> 每次创建节点时，需要单独构建自己的连接缓存 </summary>
-        private void BulidEditorRuntimeConnections(Node node)
-        {
-            //初始化Node与Port的连接
-            ICanBulidConnectionCache nodeInitializer = node;
-            nodeInitializer.InitCache();
-            //初始化Graph与Port的连接
-            foreach (var input in node.Inputs)
-                m_allInputPortCache.AddOrSetValue(input.guid, input);
-            foreach (var output in node.Outputs)
-                m_allOutputPortCache.AddOrSetValue(output.guid, output);
-            // BuildRuntimeConnection(output);//新创建的节点，其所有连接一定是空的，就不用创建Port之间的互相连接了
-        }
-        private void RemoveEditorRuntimeConnections(Node node)
-        {
-            //清除Port与Port的连接、Graph与Port的连接
-            foreach (var input in node.Inputs)
+
+            if (edgeVersion == 0)
             {
-                (input as ICanBulidConnectionCache).DisposeCache();
-                m_allInputPortCache.Remove(input.guid);
+                foreach (var output in index.Values.OfType<OutputPort>())
+                {
+                    if (output.m_connectionsGUID == null) continue;
+                    foreach (var inputId in output.m_connectionsGUID)
+                    {
+                        if (!edges.Exists(edge => edge != null && edge.output == output.Guid && edge.input == inputId))
+                            edges.Add(new GraphEdge(output.Guid, inputId));
+                    }
+                }
+                edgeVersion = 1;
             }
-            foreach (var output in node.Outputs)
+
+            var seen = new HashSet<(string, string)>();
+            foreach (var edge in edges)
             {
-                (output as ICanBulidConnectionCache).DisposeCache();
-                m_allOutputPortCache.Remove(output.guid);
+                if (edge == null || string.IsNullOrEmpty(edge.output) || string.IsNullOrEmpty(edge.input)
+                    || !index.TryGetValue(edge.output, out var source) || source is not OutputPort output
+                    || !index.TryGetValue(edge.input, out var target) || target is not InputPort input)
+                {
+                    issues.Add("A connection has a missing endpoint.");
+                    continue;
+                }
+
+                if (!seen.Add((edge.output, edge.input)) || !AreCompatible(output, input)
+                    || AtCapacity(output.Capacity, output.Connections.Count)
+                    || AtCapacity(input.Capacity, input.Connections.Count))
+                {
+                    issues.Add($"Invalid connection: {output.Node.name} → {input.Node.name}.");
+                    continue;
+                }
+
+                output.Attach(input);
+                input.Attach(output);
             }
-            //清除Node与Port的连接
-            ICanBulidConnectionCache nodeInitializer = node;
-            nodeInitializer.DisposeCache();
+            ports = index;
         }
+
+        public void TryClearAllRuntimeCache() => ports = null;
+
         public void AddNode(Node node)
         {
-            nodes.Add(node);
+            if (node == null) throw new ArgumentNullException(nameof(node));
+            if (!Allows(node.GetType()) || (node.graph != null && node.graph != this))
+                throw new ArgumentException("This graph cannot own the supplied node.", nameof(node));
+            if (nodes.Contains(node)) return;
+            if (string.IsNullOrEmpty(node.guid)) node.guid = Guid.NewGuid().ToString("N");
+            if (nodes.Any(other => other != null && other.guid == node.guid))
+                throw new ArgumentException("A node with this ID is already in the graph.", nameof(node));
             node.m_graph = this;
-            BulidEditorRuntimeConnections(node);
-            AssetDatabase.AddObjectToAsset(node, this);
-            AssetDatabase.SaveAssets();
-            Undo.RegisterCreatedObjectUndo(node, $"创建{node.name}");
+            nodes.Add(node);
+            TryClearAllRuntimeCache();
         }
+
         public bool DeleteNode(Node node)
         {
-            if (nodes.Remove(node))
+            TryBuildAllRuntimeCache();
+            if (!nodes.Remove(node)) return false;
+            if (node != null)
             {
-                //删除自身所有端口的连接
-                /*
-                //这样遍历会对原始的遍历集合node.Outputs进行删除，会报错
-                foreach (var output in node.Outputs)
-                    foreach (var input in output.Connections)
-                        DisConnectPort(output, input);
-                foreach (var input in node.Inputs)
-                    foreach (var output in input.Connections)
-                        DisConnectPort(output, input); */
-
-                //只需单向删除其他Node对自己的所有引用。自己对其他Node的引用会被删除节点的行为清除掉
-                foreach (var output in node.Outputs)
-                    foreach (var input in output.Connections)
-                        input.m_connections.Remove(output);
-                foreach (var input in node.Inputs)
-                    foreach (var output in input.Connections)
-                    {
-                        output.m_connections.Remove(input);
-                        output.m_connectionsGUID.Remove(input.guid);
-                    }
-                RemoveEditorRuntimeConnections(node);
-
-                AssetDatabase.RemoveObjectFromAsset(node);
-                AssetDatabase.SaveAssets();
-                return true;
+                var ids = new HashSet<string>(node.Inputs.Cast<Port>().Concat(node.Outputs).Select(port => port.Guid));
+                edges.RemoveAll(edge => edge != null && (ids.Contains(edge.output) || ids.Contains(edge.input)));
+                node.m_graph = null;
             }
-            return false;
+
+            TryClearAllRuntimeCache();
+            return true;
+        }
+
+        public bool CanConnect(OutputPort output, InputPort input, bool replaceInput = false)
+        {
+            TryBuildAllRuntimeCache();
+            if (!AreCompatible(output, input) || FindPort(output.Guid) != output || FindPort(input.Guid) != input)
+                return false;
+            if (edges.Exists(edge => edge != null && edge.output == output.Guid && edge.input == input.Guid)) return false;
+            return !AtCapacity(output.Capacity, output.Connections.Count)
+                && (!AtCapacity(input.Capacity, input.Connections.Count) || (replaceInput && input.Capacity == 1));
+        }
+
+        public bool ConnectPort(string output, string input, bool replaceInput = false)
+            => ConnectPort(GetOutputPort(output), GetInputPort(input), replaceInput);
+
+        public bool ConnectPort(OutputPort output, InputPort input, bool replaceInput = false)
+        {
+            if (!CanConnect(output, input, replaceInput)) return false;
+            if (replaceInput && input.Capacity == 1) edges.RemoveAll(edge => edge != null && edge.input == input.Guid);
+            edges.Add(new GraphEdge(output.Guid, input.Guid));
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+            return true;
+        }
+
+        public bool DisConnectPort(string output, string input)
+        {
+            TryBuildAllRuntimeCache();
+            if (edges.RemoveAll(edge => edge != null && edge.output == output && edge.input == input) == 0) return false;
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+            return true;
+        }
+
+        public bool DisConnectPort(OutputPort output, InputPort input) => DisConnectPort(output.Guid, input.Guid);
+
+        public Port AddListPort(Node node, PortList list, string label)
+        {
+            RequireList(node, list);
+            var port = list.Append(label);
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+            return port;
+        }
+
+        public void RenameListPort(Node node, PortList list, int index, string label)
+        {
+            RequireList(node, list);
+            var port = list.Get(index);
+            if (!string.IsNullOrWhiteSpace(label)) port.portName = label.Trim();
+        }
+
+        public void MoveListPort(Node node, PortList list, int from, int to)
+        {
+            RequireList(node, list);
+            if ((uint)from >= (uint)list.Count || (uint)to >= (uint)list.Count) throw new ArgumentOutOfRangeException();
+            list.Move(from, to);
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+        }
+
+        public void RemoveListPort(Node node, PortList list, int index)
+        {
+            RequireList(node, list);
+            var id = list.Get(index).Guid;
+            list.RemoveAt(index);
+            edges.RemoveAll(edge => edge != null && (edge.input == id || edge.output == id));
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+        }
+
+        internal object Evaluate(OutputPort output)
+        {
+            if (!evaluating.Add(output))
+                throw new InvalidOperationException($"Cyclic value evaluation at {output.Node.name}/{output.PortName}.");
+            try { return output.Node.GetValue(output); }
+            finally { evaluating.Remove(output); }
+        }
+
+        internal void SetImportedEdges(IEnumerable<GraphEdge> connections)
+        {
+            edges = connections.Select(edge => new GraphEdge(edge.output, edge.input)).ToList();
+            edgeVersion = 1;
+            TryClearAllRuntimeCache();
+        }
+
+        private void RequireList(Node node, PortList list)
+        {
+            TryBuildAllRuntimeCache();
+            if (node == null || node.graph != this || list == null || !node.PortLists.Contains(list))
+                throw new ArgumentException("The port list does not belong to this graph.");
+        }
+
+        private static bool AtCapacity(int capacity, int count) => capacity > 0 && count >= capacity;
+
+        private static bool AreCompatible(OutputPort output, InputPort input)
+        {
+            return output != null && input != null && output.Node != null && input.Node != null
+                && output.Node != input.Node
+                && (input.ValueType == typeof(void) ? output.ValueType == typeof(void)
+                    : output.ValueType != typeof(void) && input.ValueType.IsAssignableFrom(output.ValueType))
+                && output.Accepts(input) && input.Accepts(output);
         }
     }
-#endif
 }
