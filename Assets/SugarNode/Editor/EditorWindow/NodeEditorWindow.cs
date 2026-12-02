@@ -8,6 +8,7 @@ using UnityEditor.Experimental.GraphView;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using static SugarNode.Editor.EditorText;
 
 namespace SugarNode.Editor
 {
@@ -27,7 +28,6 @@ namespace SugarNode.Editor
         private ScrollView nodeList;
         private ToolbarSearchField nodeFilter;
         private Label documentTitle;
-        private Label documentFormat;
         private Label status;
         private Label counters;
         private Label zoom;
@@ -39,8 +39,8 @@ namespace SugarNode.Editor
         private bool ownsGraph;
         private string diskVersion;
         private IGraphStore activeStore;
-
-        internal static Action OpenDemos { get; set; }
+        private const string FieldPlacementKey = "SugarNode.FieldPlacement";
+        private NodeFieldPlacement fieldPlacement;
 
         private GraphTypeRegistry Types => registry ??= GraphTypeRegistry.Discover();
         private static NodeEditorWindow Instance => GetWindow<NodeEditorWindow>("SugarNode");
@@ -61,14 +61,7 @@ namespace SugarNode.Editor
             if (window.ConfirmSwitch()) window.Run(() => window.OpenAssetGraph(target));
         }
 
-        internal static void OpenJsonDocument(string path)
-        {
-            var window = Instance;
-            window.Show();
-            if (window.ConfirmSwitch()) window.Run(() => window.OpenJsonFile(path));
-        }
-
-        public static void OpenStore(IGraphStore store, string label = "Custom graph store")
+        public static void OpenStore(IGraphStore store, string label = null)
         {
             if (store == null) throw new ArgumentNullException(nameof(store));
             var window = Instance;
@@ -79,13 +72,14 @@ namespace SugarNode.Editor
         private void OnEnable()
         {
             minSize = new Vector2(940, 480);
-            saveChangesMessage = "Save changes to the current SugarNode document?";
+            saveChangesMessage = Tr("Save changes to the current SugarNode document?");
             Undo.undoRedoPerformed += OnUndo;
         }
 
         private void OnDisable()
         {
             Undo.undoRedoPerformed -= OnUndo;
+            inspector?.Show(null, null, null);
             if (search != null) DestroyImmediate(search);
         }
 
@@ -93,13 +87,15 @@ namespace SugarNode.Editor
 
         public void CreateGUI()
         {
+            var placement = EditorPrefs.GetInt(FieldPlacementKey);
+            fieldPlacement = Enum.IsDefined(typeof(NodeFieldPlacement), placement)
+                ? (NodeFieldPlacement)placement : NodeFieldPlacement.Sidebar;
             var root = rootVisualElement;
             root.Clear();
             root.AddToClassList("sugar-workspace");
             var style = Resources.Load<StyleSheet>("NodeEditorWindow_StyleSheet");
             if (style != null && !root.styleSheets.Contains(style)) root.styleSheets.Add(style);
 
-            root.Add(BuildHeader());
             var body = new VisualElement();
             body.AddToClassList("sugar-body");
             body.Add(BuildNavigator());
@@ -107,6 +103,7 @@ namespace SugarNode.Editor
             body.Add(BuildInspector());
             root.Add(body);
             root.Add(BuildFooter());
+            inspectorPane.style.display = fieldPlacement == NodeFieldPlacement.Sidebar ? DisplayStyle.Flex : DisplayStyle.None;
             root.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
 
             if (graph == null && !string.IsNullOrEmpty(jsonPath) && File.Exists(jsonPath))
@@ -128,64 +125,45 @@ namespace SugarNode.Editor
             }
         }
 
-        private VisualElement BuildHeader()
+        private ToolbarMenu BuildFileMenu()
         {
-            var bar = new VisualElement();
-            bar.AddToClassList("sugar-header");
-            var mark = Text("◆", "sugar-mark");
-            bar.Add(mark);
-            bar.Add(Text("SugarNode", "sugar-brand"));
-            bar.Add(new VisualElement { name = "header-rule" });
-
-            var names = new VisualElement();
-            names.AddToClassList("sugar-document");
-            documentTitle = Text("Graph workspace", "sugar-document-title");
-            documentFormat = Text("No open document", "sugar-muted");
-            names.Add(documentTitle);
-            names.Add(documentFormat);
-            bar.Add(names);
-            bar.Add(Spacer());
-
-            var file = new ToolbarMenu { text = "File" };
+            var file = new ToolbarMenu { text = Tr("File") };
             file.AddToClassList("sugar-menu");
+            var create = Tr("New");
             foreach (var type in NodeAttributeHandler.Instance.GetAllGraphTypes())
             {
                 var metadata = NodeAttributeHandler.Instance.GetGraphCreateMenu(type);
-                file.menu.AppendAction($"New/{metadata.menuName}", _ => Run(() => CreateGraph(type, metadata.fileName)));
+                file.menu.AppendAction($"{create}/{metadata.menuName}", _ => Run(() => CreateGraph(type, metadata.fileName)));
             }
-            file.menu.AppendAction("Open JSON…", _ => Run(PickJsonFile));
-            file.menu.AppendAction("Save", _ => SaveChanges(), _ => HasGraph());
+            file.menu.AppendAction(Tr("Open JSON…"), _ => Run(PickJsonFile));
+            file.menu.AppendAction(Tr("Save"), _ => SaveChanges(), _ => HasGraph());
             file.menu.AppendSeparator();
-            file.menu.AppendAction("Export/Editable JSON…", _ => Run(() => ExportJson(true)), _ => HasGraph());
-            file.menu.AppendAction("Export/Runtime JSON…", _ => Run(() => ExportJson(false)), _ => HasGraph());
-            file.menu.AppendAction("Export/Unity graph asset…", _ => Run(ConvertToAsset), _ => HasGraph());
-            file.menu.AppendAction("Export/Unity graph data…", _ => Run(ExportDataAsset), _ => HasGraph());
-            bar.Add(file);
+            var export = Tr("Export");
+            file.menu.AppendAction($"{export}/{Tr("Editable JSON…")}", _ => Run(() => ExportJson(true)), _ => HasGraph());
+            file.menu.AppendAction($"{export}/{Tr("Runtime JSON…")}", _ => Run(() => ExportJson(false)), _ => HasGraph());
+            file.menu.AppendAction($"{export}/{Tr("Unity graph asset…")}", _ => Run(ConvertToAsset), _ => HasGraph());
+            file.menu.AppendAction($"{export}/{Tr("Unity graph data…")}", _ => Run(ExportDataAsset), _ => HasGraph());
+            return file;
+        }
 
-            var view = new ToolbarMenu { text = "View" };
+        private ToolbarMenu BuildViewMenu()
+        {
+            var view = new ToolbarMenu { text = Tr("View") };
             view.AddToClassList("sugar-menu");
-            view.menu.AppendAction("Graph explorer", _ => Toggle(navigator), _ => Visibility(navigator));
-            view.menu.AppendAction("Node inspector", _ => Toggle(inspectorPane), _ => Visibility(inspectorPane));
-            bar.Add(view);
-            if (OpenDemos != null)
-            {
-                var examples = new ToolbarMenu { text = "Demos" };
-                examples.AddToClassList("sugar-menu");
-                examples.menu.AppendAction("Open demo library", _ => Run(OpenDemos));
-                bar.Add(examples);
-            }
-            saveButton = Button("Save", "Save document (Ctrl/Cmd+S)", SaveChanges);
-            saveButton.AddToClassList("sugar-save");
-            bar.Add(saveButton);
-            return bar;
+            view.menu.AppendAction(Tr("Graph explorer"), _ => Toggle(navigator), _ => Visibility(navigator));
+            var fields = Tr("Node fields");
+            view.menu.AppendAction($"{fields}/{Tr("Side panel")}", _ => SetFieldPlacement(NodeFieldPlacement.Sidebar), _ => FieldPlacementStatus(NodeFieldPlacement.Sidebar));
+            view.menu.AppendAction($"{fields}/{Tr("On node")}", _ => SetFieldPlacement(NodeFieldPlacement.Inline), _ => FieldPlacementStatus(NodeFieldPlacement.Inline));
+            view.menu.AppendAction($"{fields}/{Tr("Hidden")}", _ => SetFieldPlacement(NodeFieldPlacement.Hidden), _ => FieldPlacementStatus(NodeFieldPlacement.Hidden));
+            return view;
         }
 
         private VisualElement BuildNavigator()
         {
             navigator = new VisualElement();
             navigator.AddToClassList("sugar-navigator");
-            navigator.Add(Text("GRAPH EXPLORER", "sugar-overline"));
-            var picker = new ObjectField { objectType = typeof(Graph), allowSceneObjects = false, tooltip = "Open a graph asset" };
+            navigator.Add(Text(Tr("GRAPH EXPLORER"), "sugar-overline"));
+            var picker = new ObjectField { objectType = typeof(Graph), allowSceneObjects = false, tooltip = Tr("Open a graph asset") };
             picker.name = "graph-picker";
             picker.RegisterValueChangedCallback(evt =>
             {
@@ -195,7 +173,7 @@ namespace SugarNode.Editor
             navigator.Add(picker);
             nodeFilter = new ToolbarSearchField();
             nodeFilter.AddToClassList("sugar-filter");
-            nodeFilter.tooltip = "Filter nodes by name or type";
+            nodeFilter.tooltip = Tr("Filter nodes by name or type");
             nodeFilter.RegisterValueChangedCallback(_ => RefreshNodeList());
             navigator.Add(nodeFilter);
             nodeList = new ScrollView(ScrollViewMode.Vertical);
@@ -212,32 +190,30 @@ namespace SugarNode.Editor
             work.Add(canvas);
             canvas.Changed += MarkEdited;
             canvas.SelectionUpdated += RefreshSelection;
+            canvas.FieldsEdited += OnFieldsEdited;
+            canvas.FieldPlacement = fieldPlacement;
             canvas.Message += ShowMessage;
             canvas.SearchRequested += (panelPosition, graphPosition) => OpenSearch(position.position + panelPosition, graphPosition);
             canvas.viewTransformChanged += view => { if (zoom != null) zoom.text = $"{view.viewTransform.scale.x:P0}"; };
 
             var tools = new VisualElement();
             tools.AddToClassList("sugar-canvas-tools");
-            addButton = Button("+ Node", "Search the node catalog", () =>
+            addButton = Button(Tr("+ Node"), Tr("Search the node catalog"), () =>
                 OpenSearch(position.position + addButton.worldBound.center, canvas.Center));
             addButton.AddToClassList("sugar-primary");
             tools.Add(addButton);
-            tools.Add(Button("Frame all", "Fit all nodes in the canvas", () => { if (graph != null && graph.Nodes.Count > 0) canvas.FrameAll(); }));
-            tools.Add(Button("−", "Zoom out", () => ZoomBy(0.8f)));
-            zoom = Text("100%", "sugar-zoom");
+            tools.Add(Button(Tr("Frame all"), Tr("Fit all nodes in the canvas"), () => { if (graph != null && graph.Nodes.Count > 0) canvas.FrameAll(); }));
+            tools.Add(Button("−", Tr("Zoom out"), () => ZoomBy(0.8f)));
+            zoom = Text(1f.ToString("P0"), "sugar-zoom");
             tools.Add(zoom);
-            tools.Add(Button("+", "Zoom in", () => ZoomBy(1.25f)));
+            tools.Add(Button("+", Tr("Zoom in"), () => ZoomBy(1.25f)));
             work.Add(tools);
 
             emptyState = new VisualElement();
             emptyState.AddToClassList("sugar-empty");
             emptyState.Add(Text("◆", "sugar-empty-icon"));
-            emptyState.Add(Text("Open a graph to begin", "sugar-empty-title"));
-            emptyState.Add(Text(OpenDemos == null
-                ? "Choose a graph asset or open a JSON file."
-                : "Choose a graph asset, open a JSON file, or explore the interactive demos.", "sugar-empty-copy"));
-            if (OpenDemos != null)
-                emptyState.Add(Button("Open demo library", "Load a SugarNode example", () => Run(OpenDemos)));
+            emptyState.Add(Text(Tr("Open a graph to begin"), "sugar-empty-title"));
+            emptyState.Add(Text(Tr("Choose a graph asset or open a JSON file."), "sugar-empty-copy"));
             work.Add(emptyState);
             return work;
         }
@@ -246,7 +222,7 @@ namespace SugarNode.Editor
         {
             inspectorPane = new VisualElement();
             inspectorPane.AddToClassList("sugar-inspector");
-            inspectorPane.Add(Text("NODE INSPECTOR", "sugar-overline"));
+            inspectorPane.Add(Text(Tr("NODE INSPECTOR"), "sugar-overline"));
             inspector = new NodeInspectorElement();
             inspectorPane.Add(inspector);
             return inspectorPane;
@@ -256,18 +232,24 @@ namespace SugarNode.Editor
         {
             var footer = new VisualElement();
             footer.AddToClassList("sugar-footer");
-            status = Text("Ready", "sugar-muted");
-            counters = Text("0 nodes  ·  0 edges", "sugar-count");
+            documentTitle = Text(string.Empty, "sugar-footer-document");
+            status = Text(Tr("Ready"), "sugar-footer-status");
+            counters = Text(string.Empty, "sugar-count");
+            footer.Add(documentTitle);
             footer.Add(status);
-            footer.Add(Spacer());
             footer.Add(counters);
+            footer.Add(BuildFileMenu());
+            footer.Add(BuildViewMenu());
+            saveButton = Button(Tr("Save"), Tr("Save document (Ctrl/Cmd+S)"), SaveChanges);
+            saveButton.AddToClassList("sugar-save");
+            footer.Add(saveButton);
             return footer;
         }
 
         private void CreateGraph(Type type, string fileName)
         {
             if (!ConfirmSwitch()) return;
-            var path = EditorUtility.SaveFilePanelInProject("Create graph", string.IsNullOrWhiteSpace(fileName) ? type.Name : fileName, "asset", "Choose a project folder.");
+            var path = EditorUtility.SaveFilePanelInProject(Tr("Create graph"), string.IsNullOrWhiteSpace(fileName) ? type.Name : fileName, "asset", Tr("Choose a project folder."));
             if (!string.IsNullOrEmpty(path))
                 OpenAssetGraph(GraphEditing.CreateAsset(type, AssetDatabase.GenerateUniqueAssetPath(path)));
         }
@@ -293,7 +275,7 @@ namespace SugarNode.Editor
         private void PickJsonFile()
         {
             if (!ConfirmSwitch()) return;
-            var path = EditorUtility.OpenFilePanel("Open SugarNode JSON", Application.dataPath, "json");
+            var path = EditorUtility.OpenFilePanel(Tr("Open SugarNode JSON"), Application.dataPath, "json");
             if (!string.IsNullOrEmpty(path)) OpenJsonFile(path);
         }
 
@@ -349,24 +331,24 @@ namespace SugarNode.Editor
 
         private void ExportJson(bool includeLayout)
         {
-            var path = EditorUtility.SaveFilePanel("Export SugarNode JSON", Application.dataPath,
+            var path = EditorUtility.SaveFilePanel(Tr("Export SugarNode JSON"), Application.dataPath,
                 graph.name + (includeLayout ? string.Empty : ".runtime"), "json");
             if (string.IsNullOrEmpty(path)) return;
             if (!string.IsNullOrEmpty(jsonPath) && Path.GetFullPath(path) == Path.GetFullPath(jsonPath))
             {
-                if (!includeLayout) throw new InvalidOperationException("Choose a separate destination for the runtime export.");
+                if (!includeLayout) throw GraphDiagnostic.InvalidOperation("Choose a separate destination for the runtime export.");
                 SaveChanges();
                 return;
             }
 
             var store = new JsonGraphStore(Types, () => File.ReadAllText(path), json => WriteJson(path, json));
             store.Save(GraphDataConverter.Capture(graph, Types, includeLayout));
-            ShowMessage($"Exported {Path.GetFileName(path)}");
+            ShowMessage(string.Format(Tr("Exported {0}"), Path.GetFileName(path)));
         }
 
         private void ConvertToAsset()
         {
-            var path = EditorUtility.SaveFilePanelInProject("Export Unity graph", graph.name, "asset", "Choose a project folder.");
+            var path = EditorUtility.SaveFilePanelInProject(Tr("Export Unity graph"), graph.name, "asset", Tr("Choose a project folder."));
             if (string.IsNullOrEmpty(path)) return;
             var copy = GraphDataConverter.Create(GraphDataConverter.Capture(graph, Types), Types);
             path = AssetDatabase.GenerateUniqueAssetPath(path);
@@ -374,12 +356,13 @@ namespace SugarNode.Editor
             foreach (var node in copy.Nodes) AssetDatabase.AddObjectToAsset(node, copy);
             GraphEditing.SaveAsset(copy);
             EditorGUIUtility.PingObject(copy);
-            ShowMessage($"Created {Path.GetFileName(path)}");
+            ShowMessage(string.Format(Tr("Created {0}"), Path.GetFileName(path)));
         }
 
         private void ExportDataAsset()
         {
-            var path = EditorUtility.SaveFilePanelInProject("Export structured graph data", graph.name + " Data", "asset", "Choose a project folder.");
+            var path = EditorUtility.SaveFilePanelInProject(Tr("Export structured graph data"),
+                string.Format(Tr("{0} Data"), graph.name), "asset", Tr("Choose a project folder."));
             if (string.IsNullOrEmpty(path)) return;
             var data = GraphDataConverter.Capture(graph, Types);
             var asset = CreateInstance<GraphDataAsset>();
@@ -388,7 +371,7 @@ namespace SugarNode.Editor
             AssetDatabase.CreateAsset(asset, path);
             AssetDatabase.SaveAssetIfDirty(asset);
             EditorGUIUtility.PingObject(asset);
-            ShowMessage($"Created {Path.GetFileName(path)}");
+            ShowMessage(string.Format(Tr("Created {0}"), Path.GetFileName(path)));
         }
 
         public override void SaveChanges()
@@ -409,7 +392,7 @@ namespace SugarNode.Editor
                 else
                 {
                     if (File.Exists(jsonPath) && diskVersion != null && File.ReadAllText(jsonPath) != diskVersion
-                        && !EditorUtility.DisplayDialog("File changed on disk", "Overwrite this file with the open graph?", "Overwrite", "Cancel"))
+                        && !EditorUtility.DisplayDialog(Tr("File changed on disk"), Tr("Overwrite this file with the open graph?"), Tr("Overwrite"), Tr("Cancel")))
                         return;
                     var store = new JsonGraphStore(Types, () => File.ReadAllText(jsonPath), json =>
                     {
@@ -420,8 +403,8 @@ namespace SugarNode.Editor
                 }
                 base.SaveChanges();
                 hasUnsavedChanges = false;
-                RefreshHeader();
-                ShowMessage("Saved");
+                RefreshFooter();
+                ShowMessage(Tr("Saved"));
             });
         }
 
@@ -455,7 +438,7 @@ namespace SugarNode.Editor
         private bool ConfirmSwitch()
         {
             if (!hasUnsavedChanges) return true;
-            var answer = EditorUtility.DisplayDialogComplex("Unsaved graph", saveChangesMessage, "Save", "Cancel", "Discard");
+            var answer = EditorUtility.DisplayDialogComplex(Tr("Unsaved graph"), saveChangesMessage, Tr("Save"), Tr("Cancel"), Tr("Discard"));
             if (answer == 0) { SaveChanges(); return !hasUnsavedChanges; }
             return answer == 2;
         }
@@ -489,7 +472,7 @@ namespace SugarNode.Editor
         private void MarkEdited()
         {
             if (ownsGraph) hasUnsavedChanges = true;
-            RefreshHeader();
+            RefreshFooter();
             RefreshNodeList();
         }
 
@@ -510,27 +493,33 @@ namespace SugarNode.Editor
             var objectField = rootVisualElement.Q<ObjectField>("graph-picker");
             objectField.SetValueWithoutNotify(graph != null && EditorUtility.IsPersistent(graph) ? graph : null);
             nodeFilter.SetValueWithoutNotify(string.Empty);
-            RefreshHeader();
+            RefreshFooter();
             RefreshNodeList();
             RefreshSelection();
-            ShowMessage(graph == null ? "Ready" : "Right-click the canvas or use + Node to add a node.");
+            ShowMessage(graph == null ? Tr("Ready") : Tr("Right-click the canvas or use + Node to add a node."));
         }
 
-        private void RefreshHeader()
+        private void RefreshFooter()
         {
             if (canvas == null) return;
-            documentTitle.text = graph == null ? "Graph workspace" : graph.name;
-            documentFormat.text = graph == null ? "No open document"
-                : activeStore != null ? storeLabel
-                : ownsGraph ? "JSON document" : "Unity graph asset";
-            if (hasUnsavedChanges || (graph != null && !ownsGraph && EditorUtility.IsDirty(graph))) documentFormat.text += "  ·  Unsaved";
-            var issues = graph == null ? 0 : graph.Issues.Count;
-            counters.text = graph == null ? "0 nodes  ·  0 edges" : $"{graph.Nodes.Count} nodes  ·  {graph.Edges.Count} edges";
-            if (issues > 0) counters.text += $"  ·  {issues} issue(s)";
-            counters.tooltip = issues == 0 ? string.Empty : string.Join("\n", graph.Issues.Take(8));
-            saveButton.SetEnabled(graph != null);
-            addButton.SetEnabled(graph != null);
-            emptyState.style.display = graph == null ? DisplayStyle.Flex : DisplayStyle.None;
+            var open = graph != null;
+            documentTitle.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            counters.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            saveButton.SetEnabled(open);
+            addButton.SetEnabled(open);
+            emptyState.style.display = open ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!open) return;
+
+            var dirty = hasUnsavedChanges || (!ownsGraph && EditorUtility.IsDirty(graph));
+            var format = activeStore != null
+                ? storeLabel ?? (activeStore is GraphDataAsset ? Tr("Unity graph data") : Tr("Custom graph store"))
+                : ownsGraph ? Tr("JSON document") : Tr("Unity graph asset");
+            documentTitle.text = dirty ? graph.name + " *" : graph.name;
+            documentTitle.tooltip = graph.name + "\n" + format + (dirty ? "\n" + Tr("Unsaved changes") : string.Empty);
+            var issues = graph.Diagnostics;
+            counters.text = string.Format(Tr("Nodes {0} · Edges {1}"), graph.Nodes.Count, graph.Edges.Count);
+            if (issues.Count > 0) counters.text += " · " + string.Format(Tr("Issues {0}"), issues.Count);
+            counters.tooltip = string.Join("\n", issues.Take(8).Select(issue => issue.GetText(Tr)));
         }
 
         private void RefreshNodeList()
@@ -538,7 +527,7 @@ namespace SugarNode.Editor
             nodeList.Clear();
             if (graph == null)
             {
-                nodeList.Add(Text("No graph loaded", "sugar-muted"));
+                nodeList.Add(Text(Tr("No graph loaded"), "sugar-muted"));
                 return;
             }
 
@@ -553,28 +542,47 @@ namespace SugarNode.Editor
                 nodeList.Add(item);
             }
 
-            if (matches.Length == 0) nodeList.Add(Text(query.Length == 0 ? "Add the first node from the canvas." : "No matching nodes", "sugar-muted"));
+            if (matches.Length == 0) nodeList.Add(Text(query.Length == 0 ? Tr("Add the first node from the canvas.") : Tr("No matching nodes"), "sugar-muted"));
         }
 
         private void RefreshSelection()
         {
             var selected = canvas.SelectedNode;
-            if (selected == inspected && selected != null) return;
-            inspected = selected;
-            inspector.Show(graph, selected, rebuild =>
+            if (fieldPlacement == NodeFieldPlacement.Sidebar && (selected != inspected || selected == null))
             {
-                if (rebuild)
-                {
-                    var id = selected.guid;
-                    canvas.Rebuild(id);
-                    inspected = null;
-                    RefreshSelection();
-                }
-                else canvas.RefreshNode(selected);
-                MarkEdited();
-            });
+                inspected = selected;
+                inspector.Show(graph, selected, rebuild => OnFieldsEdited(selected, rebuild));
+            }
             RefreshNodeList();
         }
+
+        private void OnFieldsEdited(Node node, bool rebuild)
+        {
+            if (rebuild)
+            {
+                inspected = null;
+                canvas.Rebuild();
+                RefreshSelection();
+            }
+            else canvas.RefreshNode(node);
+            MarkEdited();
+        }
+
+        private void SetFieldPlacement(NodeFieldPlacement placement)
+        {
+            if (fieldPlacement == placement) return;
+            fieldPlacement = placement;
+            EditorPrefs.SetInt(FieldPlacementKey, (int)placement);
+            canvas.FieldPlacement = placement;
+            inspectorPane.style.display = placement == NodeFieldPlacement.Sidebar ? DisplayStyle.Flex : DisplayStyle.None;
+            if (placement != NodeFieldPlacement.Sidebar) inspector.Show(null, null, null);
+            inspected = null;
+            canvas.Rebuild();
+            RefreshSelection();
+        }
+
+        private DropdownMenuAction.Status FieldPlacementStatus(NodeFieldPlacement placement) =>
+            fieldPlacement == placement ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal;
 
         private void OnKeyDown(KeyDownEvent evt)
         {
@@ -603,8 +611,7 @@ namespace SugarNode.Editor
             try { action(); }
             catch (Exception error)
             {
-                ShowMessage(error.Message);
-                Debug.LogException(error);
+                ShowMessage(EditorText.ReportError(error));
             }
         }
 
@@ -613,7 +620,6 @@ namespace SugarNode.Editor
             element.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
         private static DropdownMenuAction.Status Visibility(VisualElement element) => element == null
             || element.resolvedStyle.display == DisplayStyle.None ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Checked;
-        private static VisualElement Spacer() => new VisualElement { style = { flexGrow = 1 } };
         private static Label Text(string text, string labelClass) => NodeInspectorElement.Text(text, labelClass);
 
         private static Button Button(string text, string tooltip, Action action)
@@ -644,7 +650,7 @@ namespace SugarNode.Editor
             if (asset is IGraphStore store)
             {
                 if (store is GraphDataAsset data && string.IsNullOrEmpty(data.Load()?.graphType)) return false;
-                OpenStore(store, store is GraphDataAsset ? "Unity graph data" : "Custom graph store");
+                OpenStore(store);
                 return true;
             }
             return false;

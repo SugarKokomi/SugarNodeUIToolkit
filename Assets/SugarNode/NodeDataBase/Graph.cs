@@ -27,10 +27,12 @@ namespace SugarNode
         [NonSerialized] private Dictionary<string, Port> ports;
         [NonSerialized] private readonly HashSet<OutputPort> evaluating = new HashSet<OutputPort>();
         [NonSerialized] private readonly List<string> issues = new List<string>();
+        [NonSerialized] private readonly List<GraphDiagnostic> diagnostics = new List<GraphDiagnostic>();
 
         public IReadOnlyList<Node> Nodes => nodes;
         public IReadOnlyList<GraphEdge> Edges { get { TryBuildAllRuntimeCache(); return edges; } }
         public IReadOnlyList<string> Issues { get { TryBuildAllRuntimeCache(); return issues; } }
+        internal IReadOnlyList<GraphDiagnostic> Diagnostics { get { TryBuildAllRuntimeCache(); return diagnostics; } }
 
         public bool Allows(Type type)
         {
@@ -55,21 +57,22 @@ namespace SugarNode
             var index = new Dictionary<string, Port>(StringComparer.Ordinal);
             var nodeIds = new HashSet<string>(StringComparer.Ordinal);
             issues.Clear();
+            diagnostics.Clear();
             foreach (var node in nodes)
             {
                 if (node == null)
                 {
-                    issues.Add("The graph contains a missing node asset.");
+                    ReportIssue("The graph contains a missing node asset.");
                     continue;
                 }
 
                 node.m_graph = this;
                 if (string.IsNullOrEmpty(node.guid)) node.guid = Guid.NewGuid().ToString("N");
-                if (!nodeIds.Add(node.guid)) issues.Add($"Duplicate node ID on {node.name}.");
+                if (!nodeIds.Add(node.guid)) ReportIssue("Duplicate node ID on {0}.", node.name);
                 node.RebuildPorts();
                 foreach (var port in node.Inputs.Cast<Port>().Concat(node.Outputs))
                 {
-                    if (!index.TryAdd(port.Guid, port)) issues.Add($"Duplicate port ID on {node.name}: {port.PortName}.");
+                    if (!index.TryAdd(port.Guid, port)) ReportIssue("Duplicate port ID on {0}: {1}.", node.name, port.PortName);
                 }
             }
 
@@ -94,7 +97,7 @@ namespace SugarNode
                     || !index.TryGetValue(edge.output, out var source) || source is not OutputPort output
                     || !index.TryGetValue(edge.input, out var target) || target is not InputPort input)
                 {
-                    issues.Add("A connection has a missing endpoint.");
+                    ReportIssue("A connection has a missing endpoint.");
                     continue;
                 }
 
@@ -102,7 +105,7 @@ namespace SugarNode
                     || AtCapacity(output.Capacity, output.Connections.Count)
                     || AtCapacity(input.Capacity, input.Connections.Count))
                 {
-                    issues.Add($"Invalid connection: {output.Node.name} → {input.Node.name}.");
+                    ReportIssue("Invalid connection: {0} → {1}.", output.Node.name, input.Node.name);
                     continue;
                 }
 
@@ -112,17 +115,36 @@ namespace SugarNode
             ports = index;
         }
 
+        private void ReportIssue(string template, params object[] arguments)
+        {
+            var diagnostic = new GraphDiagnostic(template, arguments);
+            diagnostics.Add(diagnostic);
+            issues.Add(diagnostic.GetText());
+        }
+
         public void TryClearAllRuntimeCache() => ports = null;
+
+        internal void RefreshEditedPorts(IEnumerable<string> previousIds)
+        {
+            var removed = new HashSet<string>(previousIds, StringComparer.Ordinal);
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+            removed.ExceptWith(ports.Keys);
+            if (edges.RemoveAll(edge => edge != null && (removed.Contains(edge.input) || removed.Contains(edge.output))) == 0)
+                return;
+            TryClearAllRuntimeCache();
+            TryBuildAllRuntimeCache();
+        }
 
         public void AddNode(Node node)
         {
             if (node == null) throw new ArgumentNullException(nameof(node));
             if (!Allows(node.GetType()) || (node.graph != null && node.graph != this))
-                throw new ArgumentException("This graph cannot own the supplied node.", nameof(node));
+                throw GraphDiagnostic.InvalidArgument("This graph cannot own the supplied node.", nameof(node));
             if (nodes.Contains(node)) return;
             if (string.IsNullOrEmpty(node.guid)) node.guid = Guid.NewGuid().ToString("N");
             if (nodes.Any(other => other != null && other.guid == node.guid))
-                throw new ArgumentException("A node with this ID is already in the graph.", nameof(node));
+                throw GraphDiagnostic.InvalidArgument("A node with this ID is already in the graph.", nameof(node));
             node.m_graph = this;
             nodes.Add(node);
             TryClearAllRuntimeCache();
@@ -215,7 +237,7 @@ namespace SugarNode
         internal object Evaluate(OutputPort output)
         {
             if (!evaluating.Add(output))
-                throw new InvalidOperationException($"Cyclic value evaluation at {output.Node.name}/{output.PortName}.");
+                throw GraphDiagnostic.InvalidOperation("Cyclic value evaluation at {0}/{1}.", output.Node.name, output.PortName);
             try { return output.Node.GetValue(output); }
             finally { evaluating.Remove(output); }
         }
@@ -231,7 +253,7 @@ namespace SugarNode
         {
             TryBuildAllRuntimeCache();
             if (node == null || node.graph != this || list == null || !node.PortLists.Contains(list))
-                throw new ArgumentException("The port list does not belong to this graph.");
+                throw GraphDiagnostic.InvalidArgument("The port list does not belong to this graph.");
         }
 
         private static bool AtCapacity(int capacity, int count) => capacity > 0 && count >= capacity;

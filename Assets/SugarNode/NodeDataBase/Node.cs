@@ -24,8 +24,9 @@ namespace SugarNode
 
         internal void RebuildPorts()
         {
-            foreach (var port in Inputs) port.ClearConnections();
-            foreach (var port in Outputs) port.ClearConnections();
+            foreach (var port in Inputs) ResetBinding(port);
+            foreach (var port in Outputs) ResetBinding(port);
+            foreach (var list in PortLists) list.FieldPath = null;
             inputs ??= new List<InputPort>();
             outputs ??= new List<OutputPort>();
             lists ??= new List<PortList>();
@@ -35,6 +36,31 @@ namespace SugarNode
             lists.Clear();
             slots.Clear();
             Init();
+            NodeFields.Discover(this, RegisterFieldPort, RegisterFieldList);
+        }
+
+        private static void ResetBinding(Port port)
+        {
+            port.FieldPath = null;
+            port.ClearConnections();
+        }
+
+        private void RegisterFieldPort(Port port, string path)
+        {
+            port.FieldPath = path;
+            if ((port is InputPort input && inputs.Contains(input)) || (port is OutputPort output && outputs.Contains(output))) return;
+            InitPort(path, port);
+        }
+
+        private void RegisterFieldList(PortList list, string path)
+        {
+            list.FieldPath = path;
+            if (lists.Contains(list)) return;
+            if (lists.Exists(candidate => candidate.Key == path))
+                throw GraphDiagnostic.InvalidOperation("Node {0} has a duplicate port list: {1}.", name, path);
+            list.Key = path;
+            list.Label = path.Substring(path.LastIndexOf('.') + 1);
+            lists.Add(list);
         }
 
         protected void InitPort(Port port)
@@ -47,7 +73,7 @@ namespace SugarNode
         {
             if (port == null) throw new ArgumentNullException(nameof(port));
             if (string.IsNullOrWhiteSpace(key) || !slots.Add(key))
-                throw new InvalidOperationException($"Node {name} has a missing or duplicate port slot: {key}.");
+                throw GraphDiagnostic.InvalidOperation("Node {0} has a missing or duplicate port slot: {1}.", name, key);
 
             port.EnsureId();
             port.owner = this;
@@ -57,14 +83,14 @@ namespace SugarNode
             else if (port is OutputPort output)
                 outputs.Add(output);
             else
-                throw new ArgumentException("A port must be an input or output.", nameof(port));
+                throw GraphDiagnostic.InvalidArgument("A port must be an input or output.", nameof(port));
         }
 
         protected void InitPortList<T>(string key, string label, ListPort<T> ports) where T : Port, new()
         {
             if (ports == null) throw new ArgumentNullException(nameof(ports));
             if (string.IsNullOrWhiteSpace(key) || lists.Exists(list => list.Key == key))
-                throw new InvalidOperationException($"Node {name} has a missing or duplicate port list: {key}.");
+                throw GraphDiagnostic.InvalidOperation("Node {0} has a missing or duplicate port list: {1}.", name, key);
 
             ports.Key = key;
             ports.Label = label;
@@ -76,9 +102,9 @@ namespace SugarNode
             }
         }
         /// <summary>
-        /// 初始化节点，子类必须实现该方法来注册端口
+        /// Optional setup for nodes that declare ports outside of serialized fields.
         /// </summary>
-        protected abstract void Init();
+        protected virtual void Init() { }
         /// <summary>
         /// 定义节点如何计算输出值
         /// </summary>

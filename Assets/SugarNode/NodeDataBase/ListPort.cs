@@ -10,6 +10,7 @@ namespace SugarNode
     {
         public string Key { get; internal set; }
         public string Label { get; internal set; }
+        public string FieldPath { get; internal set; }
         public abstract int Count { get; }
         public abstract Port Get(int index);
         internal abstract Port Append(string label);
@@ -31,7 +32,7 @@ namespace SugarNode
         public void Add(T port)
         {
             if (port == null) throw new ArgumentNullException(nameof(port));
-            if (items.Contains(port)) throw new ArgumentException("This port is already in the list.", nameof(port));
+            if (items.Contains(port)) throw GraphDiagnostic.InvalidArgument("This port is already in the list.", nameof(port));
             port.EnsureId();
             items.Add(port);
         }

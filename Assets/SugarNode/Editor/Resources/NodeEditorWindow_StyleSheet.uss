@@ -4,51 +4,9 @@
     color: #dbe5f0;
 }
 
-.sugar-header, .sugar-footer, .sugar-row, .sugar-canvas-tools {
+.sugar-footer, .sugar-row, .sugar-canvas-tools {
     flex-direction: row;
     align-items: center;
-}
-
-.sugar-header {
-    min-height: 58px;
-    padding-left: 16px;
-    padding-right: 16px;
-    background-color: #19222e;
-    border-bottom-width: 1px;
-    border-bottom-color: #313f50;
-}
-
-.sugar-mark {
-    color: #8ce5c8;
-    font-size: 22px;
-    margin-right: 8px;
-}
-
-.sugar-brand {
-    color: #f0f6fb;
-    font-size: 17px;
-    -unity-font-style: bold;
-    margin-right: 12px;
-}
-
-#header-rule {
-    width: 1px;
-    height: 26px;
-    background-color: #405064;
-    margin-right: 13px;
-}
-
-.sugar-document {
-    flex-shrink: 1;
-    min-width: 65px;
-}
-
-.sugar-document-title {
-    color: #f0f6fb;
-    font-size: 14px;
-    -unity-font-style: bold;
-    text-overflow: ellipsis;
-    overflow: hidden;
 }
 
 .sugar-muted {
@@ -256,18 +214,48 @@
 }
 
 .sugar-footer {
-    min-height: 27px;
-    padding-left: 13px;
-    padding-right: 13px;
+    min-height: 33px;
+    flex-shrink: 0;
+    padding-left: 12px;
+    padding-right: 8px;
     background-color: #19222e;
     border-top-width: 1px;
     border-top-color: #314153;
+}
+
+.sugar-footer-document, .sugar-footer-status {
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-right: 12px;
+    font-size: 11px;
+}
+
+.sugar-footer-document {
+    max-width: 28%;
+    flex-shrink: 1;
+    color: #e9f1fb;
+    -unity-font-style: bold;
+}
+
+.sugar-footer-status {
+    flex-grow: 1;
+    flex-shrink: 1;
+    color: #9cacc0;
 }
 
 .sugar-count {
     color: #aabdd1;
     font-size: 11px;
     -unity-font-style: bold;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.sugar-footer .sugar-menu, .sugar-footer .sugar-save {
+    flex-shrink: 0;
+    margin-left: 4px;
 }
 
 .sugar-node #node-border {
@@ -340,15 +328,44 @@
     border-left-color: #3b5368;
 }
 
-.sugar-port-name {
+.sugar-inline-fields {
+    padding: 3px 12px 6px 12px;
+}
+
+.sugar-inline-fields .unity-base-field__label {
+    flex-basis: 36%;
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.sugar-inline-fields .unity-base-field__input {
+    min-width: 0;
+}
+
+.sugar-port-field-name {
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
-    min-width: 40px;
+    min-width: 0;
 }
 
-.sugar-port-name .unity-base-field__input {
-    min-width: 0;
+.sugar-node .sugar-field-socket {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 18px;
+    min-width: 18px;
+    height: 20px;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+
+.sugar-node .sugar-field-socket #type {
+    display: none;
+}
+
+.sugar-node .sugar-field-socket #connector {
+    margin: 0;
 }
 
 .sugar-port-list .sugar-icon-button {

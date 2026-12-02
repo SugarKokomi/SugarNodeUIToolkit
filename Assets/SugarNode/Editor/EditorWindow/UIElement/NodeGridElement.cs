@@ -6,6 +6,7 @@ using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.UIElements;
 using PortView = UnityEditor.Experimental.GraphView.Port;
+using static SugarNode.Editor.EditorText;
 
 namespace SugarNode.Editor
 {
@@ -14,15 +15,18 @@ namespace SugarNode.Editor
         internal Graph Model { get; private set; }
         internal event Action Changed;
         internal event Action SelectionUpdated;
+        internal event Action<Node, bool> FieldsEdited;
         internal event Action<Vector2, Vector2> SearchRequested;
         internal event Action<string> Message;
         private readonly Dictionary<string, SugarPortView> portViews = new Dictionary<string, SugarPortView>();
         private readonly Dictionary<string, NodeElement> nodeViews = new Dictionary<string, NodeElement>();
+        private readonly HashSet<string> openFieldPanels = new HashSet<string>();
         private bool rebuilding;
         private bool selectionQueued;
         private const string ClipboardPrefix = "SugarNode.Selection/v1\n";
 
         internal Node SelectedNode => selection.OfType<NodeElement>().FirstOrDefault()?.Model;
+        internal NodeFieldPlacement FieldPlacement { get; set; }
         internal Vector2 Center
         {
             get
@@ -51,6 +55,7 @@ namespace SugarNode.Editor
 
         internal void Load(Graph graph)
         {
+            if (Model != graph) openFieldPanels.Clear();
             Model = graph;
             Rebuild();
             if (graph != null && graph.Nodes.Count > 0) schedule.Execute(() => FrameAll()).ExecuteLater(60);
@@ -83,7 +88,7 @@ namespace SugarNode.Editor
                     nodeViews.Add(node.guid, view);
                     AddElement(view);
                     foreach (var pair in view.Ports)
-                        portViews.TryAdd(pair.Key, (SugarPortView)pair.Value);
+                        portViews.TryAdd(pair.Key, pair.Value);
                     if (picked.Contains(node.guid)) AddToSelection(view);
                 }
 
@@ -116,6 +121,19 @@ namespace SugarNode.Editor
             if (node != null && nodeViews.TryGetValue(node.guid, out var view)) view.RefreshContent();
         }
 
+        internal void AddInlineFields(NodeElement view)
+        {
+            if (FieldPlacement != NodeFieldPlacement.Inline) return;
+            var node = view.Model;
+            view.AddInlineFields(openFieldPanels.Contains(node.guid),
+                () => new NodeFieldEditor(Model, node, true, rebuild => FieldsEdited?.Invoke(node, rebuild)),
+                open =>
+                {
+                    if (open) openFieldPanels.Add(node.guid);
+                    else openFieldPanels.Remove(node.guid);
+                });
+        }
+
         internal Node Create(Type type, Vector2 position)
         {
             var node = GraphEditing.CreateNode(Model, type, position);
@@ -130,7 +148,7 @@ namespace SugarNode.Editor
                 || !Model.CanConnect(output, input, true))
                 return;
 
-            GraphEditing.Edit(Model, "Connect ports", () => Model.ConnectPort(output, input, true));
+            GraphEditing.Edit(Model, Tr("Connect ports"), () => Model.ConnectPort(output, input, true));
             schedule.Execute(() => Rebuild());
             Changed?.Invoke();
         }
@@ -149,8 +167,8 @@ namespace SugarNode.Editor
             if (Model == null) return;
             var panelPosition = evt.mousePosition;
             var graphPosition = contentViewContainer.WorldToLocal(panelPosition);
-            evt.menu.AppendAction("Add node…", _ => SearchRequested?.Invoke(panelPosition, graphPosition));
-            evt.menu.AppendAction("Frame all", _ => FrameAll(), _ => Model.Nodes.Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+            evt.menu.AppendAction(Tr("Add node…"), _ => SearchRequested?.Invoke(panelPosition, graphPosition));
+            evt.menu.AppendAction(Tr("Frame all"), _ => FrameAll(), _ => Model.Nodes.Count > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
             evt.menu.AppendSeparator();
             base.BuildContextualMenu(evt);
         }
@@ -175,7 +193,7 @@ namespace SugarNode.Editor
                 var removed = change.elementsToRemove.OfType<NodeElement>().Select(view => view.Model).ToArray();
                 if (!GraphEditing.CanDelete(Model, removed))
                 {
-                    Message?.Invoke("This graph requires the selected node type.");
+                    Message?.Invoke(Tr("This graph requires the selected node type."));
                     change.elementsToRemove.Clear();
                     return change;
                 }
@@ -258,7 +276,7 @@ namespace SugarNode.Editor
                 foreach (var item in clipboard.nodes)
                 {
                     if (item.type == null || !types.TryGetValue(item.type, out var type))
-                        throw new InvalidOperationException("The destination graph does not allow one of the copied nodes.");
+                        throw GraphDiagnostic.InvalidOperation("The destination graph does not allow one of the copied nodes.");
 
                     var node = (Node)ScriptableObject.CreateInstance(type);
                     pasted.Add(node);
@@ -277,7 +295,7 @@ namespace SugarNode.Editor
                     }
                 }
 
-                GraphEditing.AddNodes(Model, pasted, "Paste nodes", () =>
+                GraphEditing.AddNodes(Model, pasted, Tr("Paste nodes"), () =>
                 {
                     foreach (var edge in clipboard.edges)
                     {
@@ -295,7 +313,7 @@ namespace SugarNode.Editor
                 {
                     if (node != null && node.graph == null) UnityEngine.Object.DestroyImmediate(node);
                 }
-                Message?.Invoke(error.Message);
+                Message?.Invoke(EditorText.ReportError(error));
             }
         }
     }

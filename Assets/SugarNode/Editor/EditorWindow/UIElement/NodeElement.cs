@@ -5,17 +5,22 @@ using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.UIElements;
 using PortView = UnityEditor.Experimental.GraphView.Port;
+using static SugarNode.Editor.EditorText;
 
 namespace SugarNode.Editor
 {
     internal sealed class NodeElement : UnityEditor.Experimental.GraphView.Node
     {
+        private const float InlineFieldsExtraWidth = 12f;
         private readonly Label summary;
         private readonly Label tag;
         private readonly Action selectionChanged;
+        private NodeFieldEditor fields;
+        private Foldout fieldFoldout;
+        private Func<NodeFieldEditor> createFields;
 
         internal Node Model { get; }
-        internal Dictionary<string, PortView> Ports { get; } = new Dictionary<string, PortView>();
+        internal Dictionary<string, SugarPortView> Ports { get; } = new Dictionary<string, SugarPortView>();
 
         internal NodeElement(Node model, NodeGridElement canvas, Action selectionChanged)
         {
@@ -26,7 +31,8 @@ namespace SugarNode.Editor
             var accent = attributes.GetNodeColor(model.GetType());
             titleContainer.style.borderLeftColor = accent;
             titleContainer.AddToClassList("sugar-node-heading");
-            style.width = attributes.GetNodeWidth(model.GetType());
+            var extraWidth = canvas.FieldPlacement == NodeFieldPlacement.Inline ? InlineFieldsExtraWidth : 0f;
+            style.width = attributes.GetNodeWidth(model.GetType()) + extraWidth;
 
             tag = new Label(ObjectNamesForNode(model.GetType().Name));
             tag.AddToClassList("sugar-node-tag");
@@ -45,8 +51,8 @@ namespace SugarNode.Editor
                 (port is InputPort ? inputContainer : outputContainer).Add(view);
             }
 
+            canvas.AddInlineFields(this);
             RefreshContent();
-            RefreshPorts();
             RefreshExpandedState();
             SetPosition(new Rect(model.gridPos, Vector2.zero));
         }
@@ -58,6 +64,93 @@ namespace SugarNode.Editor
             summary.text = text;
             summary.tooltip = text;
             summary.style.display = string.IsNullOrWhiteSpace(text) ? DisplayStyle.None : DisplayStyle.Flex;
+            foreach (var port in Ports.Values) port.portName = port.Model.PortName;
+        }
+
+        public override bool expanded
+        {
+            get => base.expanded;
+            set
+            {
+                if (value == base.expanded) return;
+                if (!value && fields != null) CloseFields();
+                base.expanded = value;
+                if (value && fieldFoldout?.value == true) OpenFields();
+            }
+        }
+
+        internal void AddInlineFields(bool open, Func<NodeFieldEditor> create, Action<bool> onToggle)
+        {
+            createFields = create;
+            fieldFoldout = new Foldout { text = Tr("Fields") };
+            fieldFoldout.AddToClassList("sugar-inline-fields");
+            fieldFoldout.SetValueWithoutNotify(open);
+            fieldFoldout.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.target != fieldFoldout) return;
+                onToggle(evt.newValue);
+                if (evt.newValue) OpenFields();
+                else CloseFields();
+            });
+            fieldFoldout.RegisterCallback<MouseDownEvent>(evt => { if (evt.button == 0) evt.StopPropagation(); });
+            fieldFoldout.RegisterCallback<KeyDownEvent>(ToggleFieldsWithArrow, TrickleDown.TrickleDown);
+            fieldFoldout.RegisterCallback<KeyDownEvent>(evt => evt.StopPropagation());
+            fieldFoldout.RegisterCallback<ExecuteCommandEvent>(evt => evt.StopPropagation());
+            extensionContainer.Add(fieldFoldout);
+            if (open && expanded) OpenFields();
+        }
+
+        private static void ToggleFieldsWithArrow(KeyDownEvent evt)
+        {
+            if (evt.keyCode != KeyCode.LeftArrow && evt.keyCode != KeyCode.RightArrow) return;
+            if (evt.target is not VisualElement target) return;
+            var foldout = target.GetFirstAncestorOfType<Foldout>();
+            var toggle = foldout?.Q<Toggle>(className: Foldout.toggleUssClassName);
+            if (toggle == null || (target != toggle && !toggle.Contains(target))) return;
+
+            // Unity's arrow handling changes the foldout silently. Notify the socket placement too.
+            foldout.value = evt.keyCode == KeyCode.RightArrow;
+            evt.StopImmediatePropagation();
+        }
+
+        private void OpenFields()
+        {
+            if (fields != null) return;
+            fields = createFields();
+            fieldFoldout.Add(fields);
+            fields.RegisterCallback<ChangeEvent<bool>>(evt =>
+            {
+                if (evt.target is Foldout) PlacePorts();
+            });
+            PlacePorts();
+        }
+
+        private void CloseFields()
+        {
+            if (fields == null) return;
+            var previous = fields;
+            fields = null;
+            PlacePorts();
+            previous.Dispose();
+            fieldFoldout.Clear();
+        }
+
+        private void PlacePorts()
+        {
+            foreach (var port in Ports.Values)
+            {
+                var row = fields?.GetVisiblePortRow(port.Model.Guid);
+                var input = port.direction == Direction.Input;
+                var container = row ?? (input ? inputContainer : outputContainer);
+                if (port.parent == container) continue;
+
+                // Edges track their port's ancestor geometry. Force a detach and attach when changing rows.
+                port.RemoveFromHierarchy();
+                port.SetFieldRow(row);
+                if (row != null && input) container.Insert(0, port);
+                else container.Add(port);
+            }
+            RefreshExpandedState();
         }
 
         public override void OnSelected()
@@ -81,7 +174,9 @@ namespace SugarNode.Editor
 
     internal sealed class SugarPortView : PortView
     {
+        private const float FieldSocketInset = 9f;
         private sealed class FlowPortType { }
+        private VisualElement fieldRow;
         internal Port Model { get; }
 
         internal SugarPortView(Port model, NodeGridElement canvas)
@@ -92,11 +187,36 @@ namespace SugarNode.Editor
             Model = model;
             userData = model;
             portName = model.PortName;
-            tooltip = model.ValueType == typeof(void) ? "Flow" : model.ValueType.Name;
+            tooltip = model.ValueType == typeof(void) ? Tr("Flow") : model.ValueType.Name;
+            if (model.FieldPath != null) tooltip += "\n" + model.FieldPath.Replace(".Array.data[", "[");
             portColor = PortColor(model.ValueType);
             m_EdgeConnector = new EdgeConnector<Edge>(new Listener(canvas));
             this.AddManipulator(m_EdgeConnector);
         }
+
+        internal void SetFieldRow(VisualElement row)
+        {
+            fieldRow?.UnregisterCallback<GeometryChangedEvent>(AlignWithNodeEdge);
+            fieldRow = row;
+            style.left = StyleKeyword.Null;
+            EnableInClassList("sugar-field-socket", row != null);
+            fieldRow?.RegisterCallback<GeometryChangedEvent>(AlignWithNodeEdge);
+        }
+
+        private void AlignWithNodeEdge(GeometryChangedEvent evt)
+        {
+            var card = node?.mainContainer;
+            if (card == null || float.IsNaN(layout.width)) return;
+            var input = direction == Direction.Input;
+            var boundary = input ? card.contentRect.xMin + FieldSocketInset : card.contentRect.xMax - FieldSocketInset;
+            var center = card.ChangeCoordinatesTo(fieldRow, new Vector2(boundary, 0)).x;
+            var rowRect = fieldRow.contentRect;
+            var restingCenter = input ? rowRect.xMin + layout.width / 2 : rowRect.xMax - layout.width / 2;
+            style.left = center - restingCenter;
+        }
+
+        public override bool ContainsPoint(Vector2 localPoint) => fieldRow != null
+            ? new Rect(Vector2.zero, layout.size).Contains(localPoint) : base.ContainsPoint(localPoint);
 
         internal static Color PortColor(Type type)
         {

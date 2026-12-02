@@ -1,0 +1,442 @@
+msgid ""
+msgstr ""
+"Language: zh_hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ Add"
+msgstr "+ 添加"
+
+msgid "+ Node"
+msgstr "+ 节点"
+
+msgid "A connection has a missing endpoint."
+msgstr "有一条连线缺少端点。"
+
+msgid "A node with this ID is already in the graph."
+msgstr "图中已存在使用此 ID 的节点。"
+
+msgid "A port must be an input or output."
+msgstr "端口必须是输入或输出。"
+
+msgid "A saved port must have an ID."
+msgstr "已保存的端口必须拥有 ID。"
+
+msgid "Access denied. Check the file permissions."
+msgstr "访问被拒绝，请检查文件权限。"
+
+msgid "Add list item"
+msgstr "添加列表项"
+
+msgid "Add node…"
+msgstr "添加节点…"
+
+msgid "Add port"
+msgstr "添加端口"
+
+msgid "Add the first node from the canvas."
+msgstr "在画布上添加第一个节点。"
+
+msgid "Assign a SugarNode JSON TextAsset."
+msgstr "请指定一个 SugarNode JSON 文本资产。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Choose a graph asset or open a JSON file."
+msgstr "请选择图资产，或打开 JSON 文件。"
+
+msgid "Choose a project folder."
+msgstr "请选择项目目录。"
+
+msgid "Choose a separate destination for the runtime export."
+msgstr "请为运行时导出选择另一个保存位置。"
+
+msgid "Connect ports"
+msgstr "连接端口"
+
+msgid "Create graph"
+msgstr "新建图"
+
+msgid "Create node"
+msgstr "创建节点"
+
+msgid "Created {0}"
+msgstr "已创建 {0}"
+
+msgid "Custom graph store"
+msgstr "自定义图存储"
+
+msgid "Cyclic value evaluation at {0}/{1}."
+msgstr "对 {0}/{1} 求值时检测到循环依赖。"
+
+msgid "Default"
+msgstr "默认值"
+
+msgid "Delete graph selection"
+msgstr "删除图中选中的内容"
+
+msgid "Discard"
+msgstr "放弃修改"
+
+msgid "Drag to reorder"
+msgstr "拖动以调整顺序"
+
+msgid "Duplicate SugarNode type ID: {0}."
+msgstr "SugarNode 类型 ID {0} 重复。"
+
+msgid "Duplicate item"
+msgstr "复制此项"
+
+msgid "Duplicate list item"
+msgstr "复制列表项"
+
+msgid "Duplicate node ID on {0}."
+msgstr "节点 {0} 的 ID 重复。"
+
+msgid "Duplicate port ID on {0}: {1}."
+msgstr "节点 {0} 的端口 {1} 的 ID 重复。"
+
+msgid "Editable JSON…"
+msgstr "可编辑 JSON…"
+
+msgid "Evaluate"
+msgstr "求值"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Export SugarNode JSON"
+msgstr "导出 SugarNode JSON"
+
+msgid "Export Unity graph"
+msgstr "导出 Unity 图"
+
+msgid "Export structured graph data"
+msgstr "导出结构化图数据"
+
+msgid "Exported {0}"
+msgstr "已导出 {0}"
+
+msgid "Fields"
+msgstr "字段"
+
+msgid "File"
+msgstr "文件"
+
+msgid "File changed on disk"
+msgstr "磁盘上的文件已更改"
+
+msgid "File not found: {0}."
+msgstr "找不到文件 {0}。"
+
+msgid "Filter nodes by name or type"
+msgstr "按名称或类型筛选节点"
+
+msgid "Fit all nodes in the canvas"
+msgstr "在画布中显示所有节点"
+
+msgid "Flow"
+msgstr "流程"
+
+msgid "Frame all"
+msgstr "查看全部"
+
+msgid "GRAPH EXPLORER"
+msgstr "图浏览器"
+
+msgid "Graph explorer"
+msgstr "图浏览器"
+
+msgid "Hidden"
+msgstr "隐藏"
+
+msgid "Incomplete node record."
+msgstr "节点记录不完整。"
+
+msgid "Invalid JSON at line {0}, column {1}."
+msgstr "第 {0} 行、第 {1} 列的 JSON 格式无效。"
+
+msgid "Invalid connection: {0} → {1}."
+msgstr "从 {0} 到 {1} 的连线无效。"
+
+msgid "Invalid port list in {0}."
+msgstr "{0} 的端口列表无效。"
+
+msgid "Invalid port slot: {0}."
+msgstr "端口槽位 {0} 无效。"
+
+msgid "Issues {0}"
+msgstr "问题 {0}"
+
+msgid "Item {0}"
+msgstr "第 {0} 项"
+
+msgid "JSON document"
+msgstr "JSON 文档"
+
+msgid "Move down"
+msgstr "下移"
+
+msgid "Move nodes"
+msgstr "移动节点"
+
+msgid "Move up"
+msgstr "上移"
+
+msgid "NODE INSPECTOR"
+msgstr "节点检查器"
+
+msgid "New"
+msgstr "新建"
+
+msgid "No allowed node type satisfies RequiredNode({0})."
+msgstr "没有允许的节点类型满足 RequiredNode({0})。"
+
+msgid "No graph loaded"
+msgstr "尚未加载图"
+
+msgid "No matching nodes"
+msgstr "没有匹配的节点"
+
+msgid "No node selected"
+msgstr "未选中节点"
+
+msgid "Node fields"
+msgstr "节点字段"
+
+msgid "Node fields must be an object."
+msgstr "节点字段必须是一个 JSON 对象。"
+
+msgid "Node name"
+msgstr "节点名称"
+
+msgid "Node type {0} is not allowed in this graph."
+msgstr "当前图不允许使用节点类型 {0}。"
+
+msgid "Node {0} has a duplicate port list: {1}."
+msgstr "节点 {0} 的端口列表 {1} 重复。"
+
+msgid "Node {0} has a missing or duplicate port list: {1}."
+msgstr "节点 {0} 的端口列表 {1} 缺失或重复。"
+
+msgid "Node {0} has a missing or duplicate port slot: {1}."
+msgstr "节点 {0} 的端口槽位 {1} 缺失或重复。"
+
+msgid "Nodes {0} · Edges {1}"
+msgstr "节点 {0} · 连线 {1}"
+
+msgid "Null"
+msgstr "空值"
+
+msgid "On node"
+msgstr "节点内"
+
+msgid "Open JSON…"
+msgstr "打开 JSON…"
+
+msgid "Open SugarNode JSON"
+msgstr "打开 SugarNode JSON"
+
+msgid "Open a graph asset"
+msgstr "打开图资产"
+
+msgid "Open a graph to begin"
+msgstr "打开一张图以开始编辑"
+
+msgid "Overwrite"
+msgstr "覆盖"
+
+msgid "Overwrite this file with the open graph?"
+msgstr "要用当前打开的图覆盖该文件吗？"
+
+msgid "Paste nodes"
+msgstr "粘贴节点"
+
+msgid "Port {0}"
+msgstr "端口 {0}"
+
+msgid "Portable port defaults must use a resource key for Unity objects."
+msgstr "可移植的端口默认值必须用资源键表示 Unity 对象。"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Register a concrete graph or node type with a stable ID."
+msgstr "请注册一个具体的图或节点类型，并指定稳定的 ID。"
+
+msgid "Register a concrete, serializable NodeData type for a node."
+msgstr "请为节点注册一个具体且可序列化的 NodeData 类型。"
+
+msgid "Register {0} before exporting this graph."
+msgstr "导出此图前，请先注册 {0}。"
+
+msgid "Remove item"
+msgstr "移除此项"
+
+msgid "Remove list item"
+msgstr "移除列表项"
+
+msgid "Remove port"
+msgstr "移除端口"
+
+msgid "Rename node"
+msgstr "重命名节点"
+
+msgid "Rename port"
+msgstr "重命名端口"
+
+msgid "Reorder list item"
+msgstr "调整列表项顺序"
+
+msgid "Reorder port"
+msgstr "调整端口顺序"
+
+msgid "RequiredNode must specify a valid node type and count."
+msgstr "RequiredNode 必须指定有效的节点类型和数量。"
+
+msgid "Right-click the canvas or use + Node to add a node."
+msgstr "右键点击画布或点击「+ 节点」来添加节点。"
+
+msgid "Runtime JSON…"
+msgstr "运行时 JSON…"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save changes to the current SugarNode document?"
+msgstr "要保存当前 SugarNode 文档的修改吗？"
+
+msgid "Save document (Ctrl/Cmd+S)"
+msgstr "保存文档（Ctrl/Cmd+S）"
+
+msgid "Saved"
+msgstr "已保存"
+
+msgid "Search the node catalog"
+msgstr "搜索可用的节点类型"
+
+msgid "Select a node to edit its properties and dynamic ports."
+msgstr "选择一个节点以编辑属性和动态端口。"
+
+msgid "Side panel"
+msgstr "侧栏"
+
+msgid "The destination graph does not allow one of the copied nodes."
+msgstr "目标图不允许使用复制内容中的某个节点。"
+
+msgid "The document contains an empty edge."
+msgstr "文档包含一条空连线。"
+
+msgid "The document does not name a graph type."
+msgstr "文档未指定图类型。"
+
+msgid "The file could not be read or written. See the Unity Console for details."
+msgstr "无法读取或写入文件，详情请查看 Unity 控制台。"
+
+msgid "The graph contains a missing node asset."
+msgstr "图中有一个节点资产缺失。"
+
+msgid "The graph does not allow this node type."
+msgstr "当前图不允许使用此节点类型。"
+
+msgid "The graph node list could not be decoded."
+msgstr "无法解析图的节点列表。"
+
+msgid "The operation failed. See the Unity Console for details."
+msgstr "操作失败，详情请查看 Unity 控制台。"
+
+msgid "The port list does not belong to this graph."
+msgstr "该端口列表不属于当前图。"
+
+msgid "The serialized field no longer exists: {0}."
+msgstr "序列化字段 {0} 已不存在。"
+
+msgid "This JSON source is read-only."
+msgstr "此 JSON 数据源为只读。"
+
+msgid "This graph cannot own the supplied node."
+msgstr "当前图无法包含该节点。"
+
+msgid "This graph requires the selected node type."
+msgstr "当前图要求保留所选类型的节点。"
+
+msgid "This port is already in the list."
+msgstr "该端口已在列表中。"
+
+msgid "Unable to encode graph nodes."
+msgstr "无法编码图中的节点。"
+
+msgid "Unexpected data type for {0}."
+msgstr "{0} 的数据类型与定义不符。"
+
+msgid "Unexpected fields for {0}."
+msgstr "{0} 的字段数据与定义不符。"
+
+msgid "Unexpected node data for {0}."
+msgstr "{0} 的节点数据与定义不符。"
+
+msgid "Unity graph asset"
+msgstr "Unity 图资产"
+
+msgid "Unity graph asset…"
+msgstr "Unity 图资产…"
+
+msgid "Unity graph data"
+msgstr "Unity 图数据"
+
+msgid "Unity graph data…"
+msgstr "Unity 图数据…"
+
+msgid "Unknown SugarNode type: {0}."
+msgstr "未知的 SugarNode 类型 {0}。"
+
+msgid "Unknown port list: {0}."
+msgstr "找不到端口列表 {0}。"
+
+msgid "Unknown serialized field: {0}."
+msgstr "未知的序列化字段 {0}。"
+
+msgid "Unsaved changes"
+msgstr "有未保存的修改"
+
+msgid "Unsaved graph"
+msgstr "图尚未保存"
+
+msgid "Unsupported or incomplete SugarNode JSON document."
+msgstr "SugarNode JSON 文档不受支持或数据不完整。"
+
+msgid "Unsupported or incomplete SugarNode graph."
+msgstr "SugarNode 图不受支持或数据不完整。"
+
+msgid "View"
+msgstr "视图"
+
+msgid "Zoom in"
+msgstr "放大"
+
+msgid "Zoom out"
+msgstr "缩小"
+
+msgid "{0} Data"
+msgstr "{0} 数据"
+
+msgid "{0} embeds a Unity object. Export a stable resource key or use a Unity asset."
+msgstr "{0} 包含 Unity 对象。请导出稳定的资源键，或使用 Unity 资产。"
+
+msgid "{0} is already registered as {1}."
+msgstr "{0} 已注册为 {1}。"
+
+msgid "{0} requires a GraphType attribute or explicit registration."
+msgstr "{0} 需要声明 GraphType Attribute 或显式注册。"
+
+msgid "{0} returned unregistered node data."
+msgstr "{0} 返回了未注册的节点数据。"
+
+msgid "{0} · Edit in Inspector"
+msgstr "{0} · 请在检查器中编辑"
+
+msgid "{0} · Empty reference"
+msgstr "{0} · 空引用"
+
+msgid "{0} · Reference to a parent"
+msgstr "{0} · 指向上级对象"

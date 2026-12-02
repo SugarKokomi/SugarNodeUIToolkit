@@ -39,7 +39,7 @@ namespace SugarNode.Editor
 
         internal List<SearchTreeEntry> BuildNodeSearchTree(IEnumerable<Type> types)
         {
-            var entries = new List<SearchTreeEntry> { new SearchTreeGroupEntry(new GUIContent("Create node"), 0) };
+            var entries = new List<SearchTreeEntry> { new SearchTreeGroupEntry(new GUIContent(L10n.Tr("Create node")), 0) };
             var previous = Array.Empty<string>();
             foreach (var type in types.OrderBy(GetNodeCreateMenu, StringComparer.OrdinalIgnoreCase))
             {

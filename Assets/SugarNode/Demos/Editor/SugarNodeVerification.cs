@@ -4,6 +4,7 @@ using SugarNode.Samples;
 using UnityEditor;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SugarNode.Editor
 {
@@ -12,13 +13,13 @@ namespace SugarNode.Editor
         [MenuItem("Tools/SugarNode/Verify Demo Graphs")]
         public static void Verify()
         {
-            DemoWorkspace.CreateMissingDemos();
+            DemoAssets.CreateMissingDemos();
             var registry = GraphTypeRegistry.Discover();
-            var dialogue = AssetDatabase.LoadAssetAtPath<Graph>(DemoWorkspace.DialoguePath);
-            var jsonAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(DemoWorkspace.JsonPath);
-            var values = AssetDatabase.LoadAssetAtPath<Graph>(DemoWorkspace.ValuesPath);
-            var stress = AssetDatabase.LoadAssetAtPath<Graph>(DemoWorkspace.StressPath);
-            var listDemo = AssetDatabase.LoadAssetAtPath<Graph>(DemoWorkspace.ListPath);
+            var dialogue = AssetDatabase.LoadAssetAtPath<Graph>(DemoAssets.DialoguePath);
+            var jsonAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(DemoAssets.JsonPath);
+            var values = AssetDatabase.LoadAssetAtPath<Graph>(DemoAssets.ValuesPath);
+            var stress = AssetDatabase.LoadAssetAtPath<Graph>(DemoAssets.StressPath);
+            var listDemo = AssetDatabase.LoadAssetAtPath<Graph>(DemoAssets.ListPath);
             Require(dialogue.Nodes.Count == 5 && dialogue.Edges.Count == 4, "Dialogue topology");
             Require(stress.Nodes.Count == 60 && stress.Edges.Count == 74 && stress.Issues.Count == 0, "Stress graph topology");
             var canvas = new NodeGridElement();
@@ -33,11 +34,15 @@ namespace SugarNode.Editor
             listDemo.TryBuildAllRuntimeCache();
             var listSum = listDemo.Nodes.OfType<SumListNode>().Single();
             Require(Equals(listSum.result.GetValue(), 15f), "Typed list inputs include their unconnected default");
+            VerifyNestedPorts(registry);
 
             var json = GraphJson.Write(GraphDataConverter.Capture(dialogue, registry), registry);
             var document = GraphJson.Read(json, registry);
             Require(document.nodes[0].data is LineData line && line.speaker == "Keeper", "Nested JSON node fields");
-            Require(GraphJson.Read(jsonAsset.text, registry).edges.Count == 4, "Checked-in JSON demo");
+            var legacy = GraphDataConverter.Create(GraphJson.Read(jsonAsset.text, registry), registry);
+            Require(legacy.Edges.Count == 4 && legacy.Nodes.OfType<DialogueChoiceNode>().Single().choices[1]
+                .Connection.Node.name == "Harbor steps", "Checked-in version 1 JSON restores fields, port IDs and edges");
+            DestroyGraph(legacy);
             var copy = GraphDataConverter.Create(document, registry);
             try
             {
@@ -139,6 +144,97 @@ namespace SugarNode.Editor
             VerifyNativeUndo();
             if (Application.isBatchMode) VerifyCustomStore(document);
             Debug.Log("SugarNode verification passed: native and JSON storage, typed and dynamic inputs, 60-node canvas, port IDs, reorder, removal, clipboard, node movement and Undo/Redo.");
+        }
+
+        private static void VerifyNestedPorts(GraphTypeRegistry registry)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<Graph>(DemoAssets.NestedPath);
+            var original = asset.Nodes.OfType<NestedChoiceNode>().Single();
+            Require(asset.Edges.Count == 3 && asset.Issues.Count == 0 && original.Inputs.Count == 1 && original.Outputs.Count == 3,
+                "Nested port discovery without Init in a Unity asset");
+            var alternate = original.choices[0].rules[0].alternate;
+            var id = alternate.Guid;
+            Require(alternate.FieldPath == "choices.Array.data[0].rules.Array.data[0].alternate", "Deep port field path");
+
+            var json = GraphJson.Write(GraphDataConverter.Capture(asset, registry), registry);
+            Require(json.Contains("\"fields\"") && json.Contains("\"rules\""), "Nested node fields are JSON objects and arrays");
+            var graph = GraphDataConverter.Create(GraphJson.Read(json, registry), registry);
+            try
+            {
+                const string path = "choices";
+                var node = graph.Nodes.OfType<NestedChoiceNode>().Single();
+                Require(node.choices[0].rules[0].condition == "Gate is closed"
+                    && graph.GetOutputPort(id).Connection.Node.name == "Closed gate", "Deep fields and edges survive JSON reload");
+                VerifyInlineSockets(graph, node, id);
+
+                GraphEditing.EditCollection(graph, node, path, CollectionChange.Move, 0, 1);
+                Require(node.choices[1].rules[0].alternate.Guid == id && graph.GetOutputPort(id).Connection != null && graph.Edges.Count == 3,
+                    "Reordering a parent preserves nested port IDs and edges");
+                GraphEditing.EditCollection(graph, node, path, CollectionChange.Duplicate, 1);
+                Require(node.choices[2].text == node.choices[1].text && node.choices[2].next.Guid != node.choices[1].next.Guid
+                    && node.choices[2].rules[0].alternate.Guid != id && node.choices[2].rules[0].alternate.Connection == null && graph.Edges.Count == 3,
+                    "Duplicating a parent copies fields and assigns fresh IDs to every new port");
+                GraphEditing.EditCollection(graph, node, path, CollectionChange.Remove, 1);
+                Require(graph.Edges.Count == 1 && graph.GetOutputPort(id) == null, "Removing a parent clears edges to descendant ports");
+                Undo.PerformUndo();
+                graph.TryClearAllRuntimeCache();
+                Require(graph.Edges.Count == 3 && node.choices.Count == 3 && graph.GetOutputPort(id).Connection != null,
+                    "Undo restores nested fields, port IDs and edges together");
+                Undo.PerformRedo();
+                graph.TryClearAllRuntimeCache();
+                Require(graph.Edges.Count == 1 && node.choices.Count == 2 && graph.GetOutputPort(id) == null,
+                    "Redo removes nested ports and edges again");
+                GraphEditing.EditCollection(graph, node, "choices.Array.data[1].rules", CollectionChange.Add);
+                Require(node.choices[1].rules.Count == 2 && !string.IsNullOrWhiteSpace(node.choices[1].rules[1].alternate.Guid),
+                    "Adding an item to a nested list discovers its declared port");
+            }
+            finally { DestroyGraph(graph); }
+        }
+
+        private static void VerifyInlineSockets(Graph graph, NestedChoiceNode node, string id)
+        {
+            using var serialized = new SerializedObject(node);
+            using var choice = serialized.FindProperty("choices.Array.data[0]");
+            using var rule = choice.FindPropertyRelative("rules.Array.data[0]");
+            choice.isExpanded = true;
+            rule.isExpanded = true;
+
+            var canvas = new NodeGridElement();
+            canvas.Load(graph);
+            try
+            {
+                var view = canvas.nodes.OfType<NodeElement>().Single(item => item.Model == node);
+                var port = view.Ports[id];
+                var edge = canvas.edges.Single(item => item.output == port);
+                view.AddInlineFields(true, () => new NodeFieldEditor(graph, node, true, _ => { }), _ => { });
+                var fields = view.Q<NodeFieldEditor>();
+                Require(fields.Query<UnityEditor.UIElements.PropertyField>().ToList().Count == 0
+                    && fields.Query<IMGUIContainer>().ToList().Count == 0 && fields.Query<TextField>().ToList().Count > 4,
+                    "Inline field editor uses native controls for nested fields");
+                Require(port.parent == fields.GetVisiblePortRow(id) && port.node == view && edge.output == port
+                    && view.Query<SugarPortView>().ToList().Count(item => item.Model.Guid == id) == 1,
+                    "Existing edge uses the same socket beside its nested field, with no header duplicate");
+                Require(canvas.GetCompatiblePorts(port, null).Any(), "Field sockets participate in native edge dragging");
+
+                view.expanded = false;
+                Require(port.parent == view.outputContainer && edge.output == port && graph.Edges.Count == 3,
+                    "Collapsing a node brings sockets back to the header without changing connections");
+                view.expanded = true;
+                Require(port.parent == view.Q<NodeFieldEditor>().GetVisiblePortRow(id) && edge.output == port,
+                    "Reopening a node restores the same socket to its field row");
+            }
+            finally { canvas.Load(null); }
+        }
+
+        private static void DestroyGraph(Graph graph)
+        {
+            foreach (var node in graph.Nodes)
+            {
+                Undo.ClearUndo(node);
+                UnityEngine.Object.DestroyImmediate(node);
+            }
+            Undo.ClearUndo(graph);
+            UnityEngine.Object.DestroyImmediate(graph);
         }
 
         private static void VerifyNodeAttributes(Graph graph, NodeGridElement canvas, GraphTypeRegistry registry)

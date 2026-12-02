@@ -24,7 +24,8 @@ namespace SugarNode
     [Serializable]
     public sealed class GraphData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
+        internal static bool SupportsVersion(int version) => version == 1 || version == CurrentVersion;
         public int version = CurrentVersion;
         public string graphType;
         public string title;
@@ -40,6 +41,7 @@ namespace SugarNode
         public string type;
         public string title;
         public Vector2 position;
+        public string fieldsJson;
         public List<PortRecord> ports = new List<PortRecord>();
         public List<PortListRecord> lists = new List<PortListRecord>();
         [SerializeReference] public NodeData data;
@@ -95,14 +97,14 @@ namespace SugarNode
         {
             if (type == null || type.IsAbstract || type.ContainsGenericParameters || string.IsNullOrWhiteSpace(id)
                 || (!typeof(Graph).IsAssignableFrom(type) && !typeof(Node).IsAssignableFrom(type)))
-                throw new ArgumentException("Register a concrete graph or node type with a stable ID.");
+                throw GraphDiagnostic.InvalidArgument("Register a concrete graph or node type with a stable ID.");
             if (dataType != null && (!typeof(Node).IsAssignableFrom(type) || dataType.IsAbstract
                 || dataType.ContainsGenericParameters || !dataType.IsSerializable || !typeof(NodeData).IsAssignableFrom(dataType)))
-                throw new ArgumentException("Register a concrete, serializable NodeData type for a node.");
+                throw GraphDiagnostic.InvalidArgument("Register a concrete, serializable NodeData type for a node.");
             if (entries.TryGetValue(id, out var existing) && existing != (type, dataType))
-                throw new InvalidOperationException($"Duplicate SugarNode type ID: {id}.");
+                throw GraphDiagnostic.InvalidOperation("Duplicate SugarNode type ID: {0}.", id);
             if (ids.TryGetValue(type, out var oldId) && oldId != id)
-                throw new InvalidOperationException($"{type.Name} is already registered as {oldId}.");
+                throw GraphDiagnostic.InvalidOperation("{0} is already registered as {1}.", type.Name, oldId);
 
             entries[id] = (type, dataType);
             ids[type] = id;
@@ -112,17 +114,17 @@ namespace SugarNode
         {
             if (type == null) throw new ArgumentNullException(nameof(type));
             var attribute = type.GetCustomAttribute<GraphTypeAttribute>();
-            if (attribute == null) throw new ArgumentException($"{type.Name} requires a GraphType attribute or explicit registration.");
+            if (attribute == null) throw GraphDiagnostic.InvalidArgument("{0} requires a GraphType attribute or explicit registration.", null, type.Name);
             Register(type, attribute.Id, attribute.DataType);
         }
 
         public string IdOf(Type type) => ids.TryGetValue(type, out var id)
-            ? id : throw new ArgumentException($"Register {type.Name} before exporting this graph.");
+            ? id : throw GraphDiagnostic.InvalidArgument("Register {0} before exporting this graph.", null, type.Name);
 
         public (Type Type, Type Data) Resolve(string id)
         {
             if (id != null && entries.TryGetValue(id, out var entry)) return entry;
-            throw new FormatException($"Unknown SugarNode type: {id}.");
+            throw GraphDiagnostic.InvalidFormat("Unknown SugarNode type: {0}.", id);
         }
 
         public static GraphTypeRegistry Discover()
@@ -150,7 +152,7 @@ namespace SugarNode
         public static GraphData Capture(Graph graph, GraphTypeRegistry registry, bool includeLayout = true)
         {
             graph.TryBuildAllRuntimeCache();
-            if (graph.Issues.Count != 0) throw new InvalidOperationException(graph.Issues[0]);
+            if (graph.Issues.Count != 0) throw graph.Diagnostics[0].AsInvalidOperation();
             var result = new GraphData
             {
                 graphType = registry.IdOf(graph.GetType()),
@@ -165,16 +167,18 @@ namespace SugarNode
                     type = registry.IdOf(node.GetType()),
                     title = node.name,
                     position = includeLayout ? node.gridPos : Vector2.zero,
-                    data = node.CaptureData()
+                    data = node.CaptureData(),
+                    fieldsJson = GraphJson.CaptureFields(node)
                 };
 
                 var expectedData = registry.Resolve(record.type).Data;
                 if (record.data != null && record.data.GetType() != expectedData)
-                    throw new InvalidOperationException($"{node.name} returned unregistered node data.");
+                    throw GraphDiagnostic.InvalidOperation("{0} returned unregistered node data.", node.name);
 
                 var dynamicPorts = new HashSet<Port>();
                 foreach (var list in node.PortLists)
                 {
+                    if (list.FieldPath != null) continue;
                     var listRecord = new PortListRecord { key = list.Key };
                     for (var i = 0; i < list.Count; i++)
                     {
@@ -187,7 +191,7 @@ namespace SugarNode
 
                 foreach (var port in node.Inputs.Cast<Port>().Concat(node.Outputs))
                 {
-                    if (!dynamicPorts.Contains(port)) record.ports.Add(PortRecord.Capture(port));
+                    if (port.FieldPath == null && !dynamicPorts.Contains(port)) record.ports.Add(PortRecord.Capture(port));
                 }
                 result.nodes.Add(record);
             }
@@ -197,11 +201,11 @@ namespace SugarNode
 
         public static Graph Create(GraphData data, GraphTypeRegistry registry)
         {
-            if (data == null || data.version != GraphData.CurrentVersion || data.nodes == null || data.edges == null)
-                throw new FormatException("Unsupported or incomplete SugarNode graph.");
+            if (data == null || !GraphData.SupportsVersion(data.version) || data.nodes == null || data.edges == null)
+                throw GraphDiagnostic.InvalidFormat("Unsupported or incomplete SugarNode graph.");
 
             var graphType = registry.Resolve(data.graphType).Type;
-            if (!typeof(Graph).IsAssignableFrom(graphType)) throw new FormatException("The document does not name a graph type.");
+            if (!typeof(Graph).IsAssignableFrom(graphType)) throw GraphDiagnostic.InvalidFormat("The document does not name a graph type.");
             var graph = (Graph)ScriptableObject.CreateInstance(graphType);
             graph.name = data.title;
             var created = new List<Node>();
@@ -211,15 +215,17 @@ namespace SugarNode
                 foreach (var record in data.nodes)
                 {
                     if (record == null || string.IsNullOrWhiteSpace(record.id) || record.ports == null || record.lists == null)
-                        throw new FormatException("Incomplete node record.");
+                        throw GraphDiagnostic.InvalidFormat("Incomplete node record.");
 
                     var entry = registry.Resolve(record.type);
-                    if (!graph.Allows(entry.Type)) throw new FormatException($"Node type {record.type} is not allowed in this graph.");
+                    if (!graph.Allows(entry.Type)) throw GraphDiagnostic.InvalidFormat("Node type {0} is not allowed in this graph.", record.type);
                     if (record.data != null && record.data.GetType() != entry.Data)
-                        throw new FormatException($"Unexpected node data for {record.type}.");
+                        throw GraphDiagnostic.InvalidFormat("Unexpected node data for {0}.", record.type);
 
                     var node = (Node)ScriptableObject.CreateInstance(entry.Type);
                     created.Add(node);
+                    if (!string.IsNullOrEmpty(record.fieldsJson))
+                        GraphJson.RestoreFields(node, record.fieldsJson);
                     node.guid = record.id;
                     node.name = record.title;
                     node.gridPos = record.position;
@@ -228,10 +234,10 @@ namespace SugarNode
                     RestorePorts(node, record);
                 }
 
-                if (data.edges.Any(edge => edge == null)) throw new FormatException("The document contains an empty edge.");
+                if (data.edges.Any(edge => edge == null)) throw GraphDiagnostic.InvalidFormat("The document contains an empty edge.");
                 graph.SetImportedEdges(data.edges);
                 graph.TryBuildAllRuntimeCache();
-                if (graph.Issues.Count != 0) throw new FormatException(graph.Issues[0]);
+                if (graph.Issues.Count != 0) throw graph.Diagnostics[0].AsInvalidFormat();
                 return graph;
             }
             catch
@@ -249,10 +255,10 @@ namespace SugarNode
             foreach (var savedList in record.lists)
             {
                 if (savedList == null || savedList.ports == null || !listKeys.Add(savedList.key))
-                    throw new FormatException($"Invalid port list in {record.title}.");
+                    throw GraphDiagnostic.InvalidFormat("Invalid port list in {0}.", record.title);
 
                 var list = node.PortLists.FirstOrDefault(candidate => candidate.Key == savedList.key)
-                    ?? throw new FormatException($"Unknown port list: {savedList.key}.");
+                    ?? throw GraphDiagnostic.InvalidFormat("Unknown port list: {0}.", savedList.key);
                 list.Clear();
                 foreach (var savedPort in savedList.ports)
                 {
@@ -268,7 +274,7 @@ namespace SugarNode
             {
                 ValidatePort(savedPort);
                 if (savedPort.slot == null || !restored.Add(savedPort.slot) || !bySlot.TryGetValue(savedPort.slot, out var port))
-                    throw new FormatException($"Invalid port slot: {savedPort.slot}.");
+                    throw GraphDiagnostic.InvalidFormat("Invalid port slot: {0}.", savedPort.slot);
                 savedPort.Apply(port);
             }
         }
@@ -276,7 +282,7 @@ namespace SugarNode
         private static void ValidatePort(PortRecord port)
         {
             if (port == null || string.IsNullOrWhiteSpace(port.id))
-                throw new FormatException("A saved port must have an ID.");
+                throw GraphDiagnostic.InvalidFormat("A saved port must have an ID.");
         }
 
         private static void DestroyTransient(UnityEngine.Object obj)

@@ -12,6 +12,7 @@ namespace SugarNode
         [SerializeField, HideInInspector] internal int m_maxConnectionCount;
         [NonSerialized] internal Node owner;
         [NonSerialized] internal string slot;
+        [field: NonSerialized] public string FieldPath { get; internal set; }
 
         protected Port(string name, int capacity, Func<List<Port>, List<Port>> condition)
         {
@@ -137,7 +138,7 @@ namespace SugarNode
             if (typeof(UnityEngine.Object).IsAssignableFrom(typeof(T)))
             {
                 if (value is UnityEngine.Object asset && asset != null)
-                    throw new InvalidOperationException("Portable port defaults must use a resource key for Unity objects.");
+                    throw GraphDiagnostic.InvalidOperation("Portable port defaults must use a resource key for Unity objects.");
                 return null;
             }
             return JsonUtility.ToJson(new PortDefault<T> { value = value });
