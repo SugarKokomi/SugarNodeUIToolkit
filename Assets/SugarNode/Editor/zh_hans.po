@@ -417,6 +417,33 @@ msgstr "放大"
 msgid "Zoom out"
 msgstr "缩小"
 
+msgid "Choose a USS asset imported into this project."
+msgstr "请选择本项目已导入的 USS 资产。"
+
+msgid "Failure"
+msgstr "失败"
+
+msgid "Load graph style sheet"
+msgstr "加载图样式表"
+
+msgid "Load USS…"
+msgstr "加载 USS…"
+
+msgid "Restore default"
+msgstr "恢复默认"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Success"
+msgstr "成功"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "This graph has reached the limit for node type {0}."
+msgstr "图中 {0} 类型的节点已达到数量上限。"
+
 msgid "{0} Data"
 msgstr "{0} 数据"
 

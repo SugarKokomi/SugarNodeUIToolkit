@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7197530483119502917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f934183d4670ef429aa254823325e0e, type: 3}
+  m_Name: Roll once per second
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 72517254ad6642578ced521482b36024
+  gridPos: {x: 35, y: 220}
+  successChance: 0.5
+  success:
+    m_guid: a8c61bad633b4d9a91785739fccf2606
+    portName: Below threshold
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+  failure:
+    m_guid: cd82c2c19ca344bc86c0e24e52e5d010
+    portName: Otherwise
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+--- !u!114 &-5748774547989180797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306a4598685bda14bb8a8155219ced62, type: 3}
+  m_Name: Print 1
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 20ae994451d24cfda09347d4dd02f25b
+  gridPos: {x: 430, y: 95}
+  previous:
+    m_guid: 37540f024eae4ff18b4b8b42764897c2
+    portName: Parent
+    m_maxConnectionCount: 1
+  number: 1
+  succeeds: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f0cfe1daeb54f54fab9ca0ce0d9868f, type: 3}
+  m_Name: Probability Tree
+  m_EditorClassIdentifier: 
+  nodes:
+  - {fileID: -7197530483119502917}
+  - {fileID: -5748774547989180797}
+  - {fileID: 8444219846922653461}
+  edges:
+  - output: a8c61bad633b4d9a91785739fccf2606
+    input: 37540f024eae4ff18b4b8b42764897c2
+  - output: cd82c2c19ca344bc86c0e24e52e5d010
+    input: 65c6765cea004a80ad11fdbdfcde9e10
+  edgeVersion: 1
+--- !u!114 &8444219846922653461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306a4598685bda14bb8a8155219ced62, type: 3}
+  m_Name: Print 0
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 36e91c29c1ab420ca0507d893fb3b85c
+  gridPos: {x: 430, y: 350}
+  previous:
+    m_guid: 65c6765cea004a80ad11fdbdfcde9e10
+    portName: Parent
+    m_maxConnectionCount: 1
+  number: 0
+  succeeds: 0

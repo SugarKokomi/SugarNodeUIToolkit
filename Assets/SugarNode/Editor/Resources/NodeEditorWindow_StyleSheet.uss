@@ -1,7 +1,50 @@
 .sugar-workspace {
+    --sugar-workspace: #383838;
+    --sugar-canvas: #2c2c2c;
+    --sugar-panel: #3c3c3c;
+    --sugar-card: #393939;
+    --sugar-item: #454545;
+    --sugar-header: #4b4b4b;
+    --sugar-selected: #3f5877;
+    --sugar-primary: #3c5c7d;
+    --sugar-primary-hover: #4b7096;
+    --sugar-primary-border: #6589ad;
+    --sugar-hover: #505050;
+    --sugar-pressed: #595959;
+    --sugar-divider: #282828;
+    --sugar-border: #5c5c5c;
+    --sugar-grid-line: #353535;
+    --sugar-grid-major: #434343;
+    --sugar-accent: #bac7d1;
+    --sugar-muted: #bbbbbb;
+    --sugar-text: #eeeeee;
+    --sugar-primary-text: #f4f4f4;
     flex-grow: 1;
-    background-color: #141a23;
-    color: #dbe5f0;
+    background-color: var(--sugar-workspace);
+    color: var(--sugar-text);
+}
+
+.sugar-light {
+    --sugar-workspace: #dedede;
+    --sugar-canvas: #cfcfcf;
+    --sugar-panel: #dddddd;
+    --sugar-card: #ececec;
+    --sugar-item: #d8d8d8;
+    --sugar-header: #e1e1e1;
+    --sugar-selected: #a9c8ef;
+    --sugar-primary: #b8d2f1;
+    --sugar-primary-hover: #a4c3eb;
+    --sugar-primary-border: #789dca;
+    --sugar-hover: #cacaca;
+    --sugar-pressed: #bdbdbd;
+    --sugar-divider: #ababab;
+    --sugar-border: #aaaaaa;
+    --sugar-grid-line: #c3c3c3;
+    --sugar-grid-major: #b5b5b5;
+    --sugar-accent: #415d75;
+    --sugar-muted: #484848;
+    --sugar-text: #252525;
+    --sugar-primary-text: #18334e;
 }
 
 .sugar-footer, .sugar-row, .sugar-canvas-tools {
@@ -10,7 +53,7 @@
 }
 
 .sugar-muted {
-    color: #9cacc0;
+    color: var(--sugar-muted);
     font-size: 11px;
     white-space: normal;
 }
@@ -19,38 +62,38 @@
     min-height: 25px;
     padding-left: 8px;
     padding-right: 8px;
-    background-color: #253344;
-    border-top-color: #41546a;
-    border-right-color: #41546a;
-    border-bottom-color: #41546a;
-    border-left-color: #41546a;
+    background-color: var(--sugar-item);
+    border-top-color: var(--sugar-border);
+    border-right-color: var(--sugar-border);
+    border-bottom-color: var(--sugar-border);
+    border-left-color: var(--sugar-border);
     border-top-left-radius: 5px;
     border-top-right-radius: 5px;
     border-bottom-left-radius: 5px;
     border-bottom-right-radius: 5px;
-    color: #e0eaf5;
+    color: var(--sugar-text);
 }
 
 .sugar-button:hover, .sugar-menu:hover, .sugar-icon-button:hover, .sugar-port-list Button:hover {
-    background-color: #364a60;
+    background-color: var(--sugar-hover);
 }
 
 .sugar-button:active, .sugar-menu:active {
-    background-color: #475c72;
+    background-color: var(--sugar-pressed);
 }
 
 .sugar-save, .sugar-primary {
-    background-color: #286453;
-    border-top-color: #5ab69b;
-    border-right-color: #5ab69b;
-    border-bottom-color: #5ab69b;
-    border-left-color: #5ab69b;
-    color: #e3fff5;
+    background-color: var(--sugar-primary);
+    border-top-color: var(--sugar-primary-border);
+    border-right-color: var(--sugar-primary-border);
+    border-bottom-color: var(--sugar-primary-border);
+    border-left-color: var(--sugar-primary-border);
+    color: var(--sugar-primary-text);
     -unity-font-style: bold;
 }
 
 .sugar-save:hover, .sugar-primary:hover {
-    background-color: #327f69;
+    background-color: var(--sugar-primary-hover);
 }
 
 .sugar-body {
@@ -60,34 +103,34 @@
 }
 
 .sugar-navigator {
-    background-color: #19222e;
+    background-color: var(--sugar-panel);
     width: 205px;
     min-width: 160px;
     flex-shrink: 1;
     padding: 14px 12px 8px 12px;
     border-right-width: 1px;
-    border-right-color: #324153;
+    border-right-color: var(--sugar-divider);
 }
 
 .sugar-inspector {
-    background-color: #19222e;
+    background-color: var(--sugar-panel);
     width: 310px;
     min-width: 230px;
     flex-shrink: 1;
     padding: 14px 12px 8px 12px;
     border-left-width: 1px;
-    border-left-color: #324153;
+    border-left-color: var(--sugar-divider);
 }
 
 .sugar-overline {
-    color: #89b9c6;
+    color: var(--sugar-accent);
     -unity-font-style: bold;
     font-size: 10px;
     margin-bottom: 9px;
 }
 
 .sugar-section-title {
-    color: #e9f1fb;
+    color: var(--sugar-text);
     font-size: 12px;
     -unity-font-style: bold;
     margin-top: 5px;
@@ -102,7 +145,7 @@
 .sugar-navigator .unity-base-field__label {
     min-width: 52px;
     width: 64px;
-    color: #a1b3c9;
+    color: var(--sugar-muted);
 }
 
 .sugar-filter {
@@ -125,11 +168,11 @@
     min-height: 30px;
     text-overflow: ellipsis;
     overflow: hidden;
-    background-color: #202c39;
+    background-color: var(--sugar-item);
 }
 
 .sugar-node-list-active {
-    background-color: #284b4b;
+    background-color: var(--sugar-selected);
 }
 
 .sugar-work {
@@ -139,13 +182,13 @@
 
 .sugar-canvas {
     flex-grow: 1;
-    background-color: #141b25;
+    background-color: var(--sugar-canvas);
 }
 
 .sugar-grid {
-    --grid-background-color: #141b25;
-    --line-color: #273342;
-    --thick-line-color: #3a4a5e;
+    --grid-background-color: var(--sugar-canvas);
+    --line-color: var(--sugar-grid-line);
+    --thick-line-color: var(--sugar-grid-major);
     --spacing: 22;
 }
 
@@ -156,7 +199,7 @@
     top: 10px;
     min-height: 33px;
     padding: 3px 5px 3px 5px;
-    background-color: #1d2835;
+    background-color: var(--sugar-panel);
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
     border-bottom-left-radius: 6px;
@@ -172,7 +215,7 @@
 .sugar-zoom {
     width: 41px;
     -unity-text-align: middle-center;
-    color: #adbecf;
+    color: var(--sugar-muted);
     font-size: 11px;
 }
 
@@ -183,9 +226,9 @@
     top: 30%;
     align-items: center;
     padding: 20px;
-    background-color: #1b2633;
+    background-color: var(--sugar-card);
     border-top-width: 1px;
-    border-top-color: #42556b;
+    border-top-color: var(--sugar-border);
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;
     border-bottom-left-radius: 12px;
@@ -193,20 +236,20 @@
 }
 
 .sugar-empty-icon {
-    color: #8ce5c8;
+    color: var(--sugar-accent);
     font-size: 24px;
     margin-bottom: 6px;
 }
 
 .sugar-empty-title {
-    color: #edf4fa;
+    color: var(--sugar-text);
     font-size: 17px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
 
 .sugar-empty-copy {
-    color: #a7b9cd;
+    color: var(--sugar-muted);
     white-space: normal;
     -unity-text-align: middle-center;
     font-size: 12px;
@@ -218,9 +261,9 @@
     flex-shrink: 0;
     padding-left: 12px;
     padding-right: 8px;
-    background-color: #19222e;
+    background-color: var(--sugar-panel);
     border-top-width: 1px;
-    border-top-color: #314153;
+    border-top-color: var(--sugar-divider);
 }
 
 .sugar-footer-document, .sugar-footer-status {
@@ -235,18 +278,18 @@
 .sugar-footer-document {
     max-width: 28%;
     flex-shrink: 1;
-    color: #e9f1fb;
+    color: var(--sugar-text);
     -unity-font-style: bold;
 }
 
 .sugar-footer-status {
     flex-grow: 1;
     flex-shrink: 1;
-    color: #9cacc0;
+    color: var(--sugar-muted);
 }
 
 .sugar-count {
-    color: #aabdd1;
+    color: var(--sugar-muted);
     font-size: 11px;
     -unity-font-style: bold;
     flex-shrink: 0;
@@ -263,24 +306,24 @@
     border-top-right-radius: 9px;
     border-bottom-left-radius: 9px;
     border-bottom-right-radius: 9px;
-    background-color: #202d3b;
+    background-color: var(--sugar-card);
 }
 
 .sugar-node #title, .sugar-node-heading {
-    background-color: #2a3950;
+    background-color: var(--sugar-header);
     border-left-width: 3px;
     min-height: 27px;
 }
 
 .sugar-node #title-label {
-    color: #f2f6fd;
+    color: var(--sugar-text);
     font-size: 13px;
     -unity-font-style: bold;
 }
 
 .sugar-node-tag {
-    color: #a9c4d8;
-    background-color: #28384d;
+    color: var(--sugar-muted);
+    background-color: var(--sugar-header);
     -unity-font-style: bold;
     font-size: 9px;
     padding: 4px 7px 2px 7px;
@@ -288,15 +331,15 @@
 }
 
 .sugar-node #contents, .sugar-node .node-contents {
-    background-color: #202d3b;
+    background-color: var(--sugar-card);
 }
 
 .sugar-node #input, .sugar-node #output {
-    background-color: #202d3b;
+    background-color: var(--sugar-card);
 }
 
 .sugar-node Port Label {
-    color: #d3e1ee;
+    color: var(--sugar-text);
     font-size: 11px;
 }
 
@@ -305,12 +348,12 @@
     max-height: 52px;
     overflow: hidden;
     font-size: 11px;
-    color: #b4c3d6;
+    color: var(--sugar-muted);
     margin: 3px 7px 8px 7px;
 }
 
 .sugar-port-list {
-    background-color: #1c2937;
+    background-color: var(--sugar-card);
     padding: 6px;
     margin-top: 8px;
     margin-bottom: 8px;
@@ -321,11 +364,11 @@
 }
 
 .sugar-port-row {
-    background-color: #253344;
+    background-color: var(--sugar-item);
     margin-top: 3px;
     padding: 4px 3px 4px 3px;
     border-left-width: 2px;
-    border-left-color: #3b5368;
+    border-left-color: var(--sugar-border);
 }
 
 .sugar-inline-fields {
@@ -379,7 +422,7 @@
 }
 
 .sugar-grip {
-    color: #8bc8c2;
+    color: var(--sugar-accent);
     width: 19px;
     flex-shrink: 0;
     font-size: 13px;
@@ -391,6 +434,28 @@
 }
 
 .sugar-drag-target {
-    border-left-color: #8ce5c8;
-    background-color: #314b54;
+    border-left-color: var(--sugar-accent);
+    background-color: var(--sugar-selected);
 }
+
+.sugar-debug-badge {
+    position: absolute;
+    top: 2px;
+    right: 7px;
+    padding: 1px 5px;
+    font-size: 10px;
+    color: #181818;
+    -unity-font-style: bold;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+.sugar-debug-running .sugar-debug-badge { background-color: #e7b758; }
+.sugar-debug-success .sugar-debug-badge { background-color: #78cb87; }
+.sugar-debug-failure .sugar-debug-badge { background-color: #ee8585; }
+
+.sugar-debug-running #node-border { border-left-width: 3px; border-left-color: #e7b758; }
+.sugar-debug-success #node-border { border-left-width: 3px; border-left-color: #78cb87; }
+.sugar-debug-failure #node-border { border-left-width: 3px; border-left-color: #ee8585; }

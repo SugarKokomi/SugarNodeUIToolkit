@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,6 +17,7 @@ namespace SugarNode.Editor
         private NodeFieldEditor fields;
         private Foldout fieldFoldout;
         private Func<NodeFieldEditor> createFields;
+        private Label debugBadge;
 
         internal Node Model { get; }
         internal Dictionary<string, SugarPortView> Ports { get; } = new Dictionary<string, SugarPortView>();
@@ -43,7 +43,7 @@ namespace SugarNode.Editor
             summary.pickingMode = PickingMode.Ignore;
             extensionContainer.Add(summary);
 
-            foreach (var port in model.Inputs.Cast<Port>().Concat(model.Outputs))
+            foreach (var port in model.AllPorts)
             {
                 if (Ports.ContainsKey(port.Guid)) continue;
                 var view = new SugarPortView(port, canvas);
@@ -65,6 +65,28 @@ namespace SugarNode.Editor
             summary.tooltip = text;
             summary.style.display = string.IsNullOrWhiteSpace(text) ? DisplayStyle.None : DisplayStyle.Flex;
             foreach (var port in Ports.Values) port.portName = port.Model.PortName;
+        }
+
+        internal void SetDebugState(NodeDebugState state)
+        {
+            EnableInClassList("sugar-debug-running", state == NodeDebugState.Running);
+            EnableInClassList("sugar-debug-success", state == NodeDebugState.Success);
+            EnableInClassList("sugar-debug-failure", state == NodeDebugState.Failure);
+            if (debugBadge == null && state == NodeDebugState.Idle) return;
+            if (debugBadge == null)
+            {
+                debugBadge = new Label { pickingMode = PickingMode.Ignore };
+                debugBadge.AddToClassList("sugar-debug-badge");
+                tag.parent.Insert(tag.parent.IndexOf(tag) + 1, debugBadge);
+            }
+            debugBadge.style.display = state == NodeDebugState.Idle ? DisplayStyle.None : DisplayStyle.Flex;
+            debugBadge.text = state switch
+            {
+                NodeDebugState.Running => Tr("Running"),
+                NodeDebugState.Success => Tr("Success"),
+                NodeDebugState.Failure => Tr("Failure"),
+                _ => string.Empty
+            };
         }
 
         public override bool expanded
@@ -186,6 +208,8 @@ namespace SugarNode.Editor
         {
             Model = model;
             userData = model;
+            AddToClassList("sugar-port");
+            AddToClassList(model is InputPort ? "sugar-port-input" : "sugar-port-output");
             portName = model.PortName;
             tooltip = model.ValueType == typeof(void) ? Tr("Flow") : model.ValueType.Name;
             if (model.FieldPath != null) tooltip += "\n" + model.FieldPath.Replace(".Array.data[", "[");

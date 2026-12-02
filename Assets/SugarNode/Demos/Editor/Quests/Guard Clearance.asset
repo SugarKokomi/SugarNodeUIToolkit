@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8227890793248251110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08705dfd6caf63e4ebebf3fe4f567c7c, type: 3}
+  m_Name: Granted
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 324898dec3b54a3b90e62149fab15baf
+  gridPos: {x: 715, y: 60}
+  previous:
+    m_guid: 7b8dcbdb1b6e4aa78e5448f3d282aed5
+    portName: Previous
+    m_maxConnectionCount: -1
+  success: 1
+  result: Clearance granted
+--- !u!114 &-42124116257314440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08705dfd6caf63e4ebebf3fe4f567c7c, type: 3}
+  m_Name: Denied
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 3cc58afdc07a4ba0889850b75507f79a
+  gridPos: {x: 715, y: 305}
+  previous:
+    m_guid: 54c92a28b1c2408f8989a6205fcde6f6
+    portName: Previous
+    m_maxConnectionCount: -1
+  success: 0
+  result: Clearance requires three badges
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd25bcc1354ed224f8dd4ac9003245f8, type: 3}
+  m_Name: Guard Clearance
+  m_EditorClassIdentifier: 
+  nodes:
+  - {fileID: 2106257912005568921}
+  - {fileID: 3153385004673985792}
+  - {fileID: -8227890793248251110}
+  - {fileID: -42124116257314440}
+  edges:
+  - output: f6ceb884b06e4083b8f2f4cb40ef3ebf
+    input: 0f6e5b5a84d342218b74b680d4128863
+  - output: ba0fbae84e934030b950160d8524e5a0
+    input: 7b8dcbdb1b6e4aa78e5448f3d282aed5
+  - output: 0fe18509b8214c7abc324605409b17fd
+    input: 54c92a28b1c2408f8989a6205fcde6f6
+  edgeVersion: 1
+--- !u!114 &2106257912005568921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a71dccc5c1ebed04684ae9d21dc14de1, type: 3}
+  m_Name: Start clearance
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 41dd68bc02cd42cc8b79d701b6af7047
+  gridPos: {x: 20, y: 175}
+  next:
+    m_guid: f6ceb884b06e4083b8f2f4cb40ef3ebf
+    portName: Next
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+--- !u!114 &3153385004673985792
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b6e5d8cc208b7e48b0bfc7c90c2db12, type: 3}
+  m_Name: Guard clearance
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 120468f81bf640fba3d2cd9debc6897c
+  gridPos: {x: 330, y: 165}
+  previous:
+    m_guid: 0f6e5b5a84d342218b74b680d4128863
+    portName: Previous
+    m_maxConnectionCount: 1
+  rules:
+  - description: Security check passed
+    minimumBadges: 3
+    next:
+      m_guid: ba0fbae84e934030b950160d8524e5a0
+      portName: Passed
+      m_maxConnectionCount: 1
+      m_connectionsGUID: []
+  fallback:
+    m_guid: 0fe18509b8214c7abc324605409b17fd
+    portName: Otherwise
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []

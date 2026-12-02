@@ -10,9 +10,16 @@ using UnityEngine;
 
 namespace SugarNode
 {
-    /// <summary>Stores serialized node fields and optional custom payloads as nested JSON.</summary>
+    /// <summary>
+    /// 使用 JSON 存取图文档，并保留节点字段和业务数据的嵌套结构。
+    /// <para>Reads and writes JSON graph documents with nested node fields and custom payloads.</para>
+    /// </summary>
     public static class GraphJson
     {
+        /// <summary>
+        /// 将图文档写为 JSON。运行时导出可生成省略画布坐标的紧凑 JSON。
+        /// <para>Writes a graph document as JSON, with compact output and no canvas positions for runtime exports.</para>
+        /// </summary>
         public static string Write(GraphData data, GraphTypeRegistry registry)
         {
             var root = ReadTree(JsonUtility.ToJson(data));
@@ -23,15 +30,16 @@ namespace SugarNode
             for (var i = 0; i < nodes.Count; i++)
             {
                 var record = data.nodes[i];
-                nodes[i].Element("data")?.Remove();
-                nodes[i].Element("fieldsJson")?.Remove();
-                if (!data.includesLayout) nodes[i].Element("position")?.Remove();
+                var item = nodes[i];
+                item.Element("data")?.Remove();
+                item.Element("fieldsJson")?.Remove();
+                if (!data.includesLayout) item.Element("position")?.Remove();
                 if (!string.IsNullOrEmpty(record.fieldsJson))
                 {
                     var fields = ReadTree(record.fieldsJson);
                     RequirePortable(fields, record.title);
                     fields.Name = "fields";
-                    nodes[i].Add(fields);
+                    item.Add(fields);
                 }
                 if (record.data == null) continue;
                 if (registry.Resolve(record.type).Data != record.data.GetType())
@@ -40,11 +48,15 @@ namespace SugarNode
                 var payload = ReadTree(JsonUtility.ToJson(record.data));
                 RequirePortable(payload, record.title);
                 payload.Name = "data";
-                nodes[i].Add(payload);
+                item.Add(payload);
             }
             return WriteTree(root, data.includesLayout);
         }
 
+        /// <summary>
+        /// 将支持的 JSON 文档解析为图数据，并用注册表解析业务数据类型。
+        /// <para>Reads a supported JSON graph document and uses the registry to resolve node payload types.</para>
+        /// </summary>
         public static GraphData Read(string json, GraphTypeRegistry registry)
         {
             var root = ReadTree(json);
@@ -54,33 +66,39 @@ namespace SugarNode
                 || (string)nodes?.Attribute("type") != "array" || (string)root.Element("edges")?.Attribute("type") != "array")
                 throw GraphDiagnostic.InvalidFormat("Unsupported or incomplete SugarNode JSON document.");
 
-            var payloads = nodes.Elements("item").Select(item => item.Element("data")).ToList();
-            var fields = nodes.Elements("item").Select(item => item.Element("fields")).ToList();
-            foreach (var item in nodes.Elements("item")) item.Element("fieldsJson")?.Remove();
-            foreach (var payload in payloads) payload?.Remove();
-            foreach (var field in fields) field?.Remove();
+            var nodePayloads = new List<(XElement Fields, XElement Data)>();
+            foreach (var item in nodes.Elements("item"))
+            {
+                var fields = item.Element("fields");
+                var payload = item.Element("data");
+                nodePayloads.Add((fields, payload));
+                item.Element("fieldsJson")?.Remove();
+                fields?.Remove();
+                payload?.Remove();
+            }
             var result = JsonUtility.FromJson<GraphData>(WriteTree(root, false));
-            if (result?.nodes == null || result.nodes.Count != payloads.Count)
+            if (result?.nodes == null || result.nodes.Count != nodePayloads.Count)
                 throw GraphDiagnostic.InvalidFormat("The graph node list could not be decoded.");
             if (root.Element("includesLayout") == null) result.includesLayout = true;
 
             for (var i = 0; i < result.nodes.Count; i++)
             {
-                var entry = registry.Resolve(result.nodes[i]?.type);
-                if (fields[i] != null)
+                var record = result.nodes[i];
+                var entry = registry.Resolve(record?.type);
+                var (fields, payload) = nodePayloads[i];
+                if (fields != null)
                 {
-                    if (schema < 2 || (string)fields[i].Attribute("type") != "object")
-                        throw GraphDiagnostic.InvalidFormat("Unexpected fields for {0}.", result.nodes[i].type);
-                    fields[i].Name = "root";
-                    result.nodes[i].fieldsJson = WriteTree(fields[i], false);
+                    if (schema < 2 || (string)fields.Attribute("type") != "object")
+                        throw GraphDiagnostic.InvalidFormat("Unexpected fields for {0}.", record.type);
+                    fields.Name = "root";
+                    record.fieldsJson = WriteTree(fields, false);
                 }
-                var payload = payloads[i];
                 if (payload == null) continue;
                 if (entry.Data == null || (string)payload.Attribute("type") != "object")
-                    throw GraphDiagnostic.InvalidFormat("Unexpected node data for {0}.", result.nodes[i].type);
+                    throw GraphDiagnostic.InvalidFormat("Unexpected data for {0}.", record.type);
 
                 payload.Name = "root";
-                result.nodes[i].data = (NodeData)JsonUtility.FromJson(WriteTree(payload, false), entry.Data);
+                record.data = (NodeData)JsonUtility.FromJson(WriteTree(payload, false), entry.Data);
             }
             return result;
         }
@@ -131,12 +149,20 @@ namespace SugarNode
         }
     }
 
+    /// <summary>
+    /// 使用读写委托将 JSON 图文档接入自定义位置或数据来源。
+    /// <para>Connects JSON graph storage to a caller-provided source through read and write delegates.</para>
+    /// </summary>
     public sealed class JsonGraphStore : IGraphStore
     {
         private readonly GraphTypeRegistry registry;
         private readonly Func<string> read;
         private readonly Action<string> write;
 
+        /// <summary>
+        /// 绑定 JSON 来源及可选的写入方式。只提供读取委托时，来源为只读。
+        /// <para>Binds a JSON source and an optional writer. A reader alone creates a read-only source.</para>
+        /// </summary>
         public JsonGraphStore(GraphTypeRegistry registry, Func<string> read, Action<string> write = null)
         {
             this.registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -144,8 +170,16 @@ namespace SugarNode
             this.write = write;
         }
 
+        /// <summary>
+        /// 从绑定的来源读取并解析 JSON 图文档。
+        /// <para>Reads and parses a JSON graph document from the bound source.</para>
+        /// </summary>
         public GraphData Load() => GraphJson.Read(read(), registry);
 
+        /// <summary>
+        /// 将图文档编码为 JSON 并写入绑定的目标。
+        /// <para>Encodes the graph document as JSON and writes it to the bound destination.</para>
+        /// </summary>
         public void Save(GraphData data)
         {
             if (write == null) throw GraphDiagnostic.InvalidOperation("This JSON source is read-only.");

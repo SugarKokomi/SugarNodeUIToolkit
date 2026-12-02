@@ -12,6 +12,10 @@ using static SugarNode.Editor.EditorText;
 
 namespace SugarNode.Editor
 {
+    /// <summary>
+    /// SugarNode 的图编辑窗口，可打开 Unity 图资产、JSON 和自定义存储文档。
+    /// <para>SugarNode graph editor for Unity graph assets, JSON documents, and custom stores.</para>
+    /// </summary>
     [EditorWindowTitle(title = "SugarNode")]
     public sealed class NodeEditorWindow : EditorWindow
     {
@@ -20,6 +24,7 @@ namespace SugarNode.Editor
         [SerializeField] private JsonGraphAsset jsonReference;
         [SerializeField] private ScriptableObject storeReference;
         [SerializeField] private string storeLabel;
+        [SerializeField] private StyleSheet customStyle;
         private NodeGridElement canvas;
         private NodeInspectorElement inspector;
         private VisualElement navigator;
@@ -45,6 +50,10 @@ namespace SugarNode.Editor
         private GraphTypeRegistry Types => registry ??= GraphTypeRegistry.Discover();
         private static NodeEditorWindow Instance => GetWindow<NodeEditorWindow>("SugarNode");
 
+        /// <summary>
+        /// 打开主图编辑窗口。没有图时可使用当前选中的图资产。
+        /// <para>Opens the main editor window and can use the selected graph asset if no graph is open.</para>
+        /// </summary>
         [MenuItem("Window/SugarNodeEditor")]
         public static void OpenWindow()
         {
@@ -54,13 +63,48 @@ namespace SugarNode.Editor
                 window.Run(() => window.OpenAssetGraph(selected));
         }
 
-        internal static void OpenGraph(Graph target)
+        /// <summary>
+        /// 在编辑器中打开图资产。用户取消切换时返回 <c>null</c>。
+        /// <para>Opens a graph asset in the editor. Returns <c>null</c> if the user cancels switching documents.</para>
+        /// </summary>
+        public static NodeEditorWindow OpenGraph(Graph target)
         {
             var window = Instance;
             window.Show();
-            if (window.ConfirmSwitch()) window.Run(() => window.OpenAssetGraph(target));
+            if (!window.ConfirmSwitch()) return null;
+            window.Run(() => window.OpenAssetGraph(target));
+            return window;
         }
 
+        /// <summary>
+        /// 打开指定路径的可编辑 JSON 图文档。
+        /// <para>Opens an editable JSON graph document at the given path.</para>
+        /// </summary>
+        public static void OpenJson(string path)
+        {
+            var window = Instance;
+            window.Show();
+            if (window.ConfirmSwitch()) window.Run(() => window.OpenJsonFile(path));
+        }
+
+        /// <summary>
+        /// 在默认主题上叠加一份 USS。传入 <c>null</c> 恢复默认主题。
+        /// <para>Applies a USS overlay to the default theme. Pass <c>null</c> to restore the default theme.</para>
+        /// </summary>
+        public void SetCustomStyle(StyleSheet style)
+        {
+            var root = rootVisualElement;
+            GraphEditorStyle.ApplyDefaults(root);
+            var styles = root.styleSheets;
+            if (customStyle != null) styles.Remove(customStyle);
+            customStyle = style != null && !styles.Contains(style) ? style : null;
+            if (customStyle != null) styles.Add(customStyle);
+        }
+
+        /// <summary>
+        /// 通过自定义存储接口打开一份图文档。保存将写回该存储。
+        /// <para>Opens a graph document through a custom store and writes back to that store when saved.</para>
+        /// </summary>
         public static void OpenStore(IGraphStore store, string label = null)
         {
             if (store == null) throw new ArgumentNullException(nameof(store));
@@ -92,9 +136,8 @@ namespace SugarNode.Editor
                 ? (NodeFieldPlacement)placement : NodeFieldPlacement.Sidebar;
             var root = rootVisualElement;
             root.Clear();
-            root.AddToClassList("sugar-workspace");
-            var style = Resources.Load<StyleSheet>("NodeEditorWindow_StyleSheet");
-            if (style != null && !root.styleSheets.Contains(style)) root.styleSheets.Add(style);
+            GraphEditorStyle.ApplyDefaults(root);
+            if (customStyle != null && !root.styleSheets.Contains(customStyle)) root.styleSheets.Add(customStyle);
 
             var body = new VisualElement();
             body.AddToClassList("sugar-body");
@@ -116,9 +159,13 @@ namespace SugarNode.Editor
                 ownsGraph = graph != null && !EditorUtility.IsPersistent(graph);
                 if (graph != null) Run(() =>
                 {
-                    if (!GraphEditing.EnsureRequiredNodes(graph)) return;
-                    if (ownsGraph) hasUnsavedChanges = true;
-                    else GraphEditing.SaveAsset(graph);
+                    var addedRequiredNodes = GraphEditing.EnsureRequiredNodes(graph);
+                    if (ownsGraph)
+                    {
+                        ApplyWorkingGraphFlags(graph);
+                        if (addedRequiredNodes) hasUnsavedChanges = true;
+                    }
+                    else if (addedRequiredNodes) GraphEditing.SaveAsset(graph);
                 });
                 canvas.Load(graph);
                 Refresh();
@@ -130,10 +177,9 @@ namespace SugarNode.Editor
             var file = new ToolbarMenu { text = Tr("File") };
             file.AddToClassList("sugar-menu");
             var create = Tr("New");
-            foreach (var type in NodeAttributeHandler.Instance.GetAllGraphTypes())
+            foreach (var entry in NodeAttributeHandler.Instance.GetGraphCreateMenus())
             {
-                var metadata = NodeAttributeHandler.Instance.GetGraphCreateMenu(type);
-                file.menu.AppendAction($"{create}/{metadata.menuName}", _ => Run(() => CreateGraph(type, metadata.fileName)));
+                file.menu.AppendAction($"{create}/{entry.MenuName}", _ => Run(() => CreateGraph(entry.Type, entry.FileName)));
             }
             file.menu.AppendAction(Tr("Open JSON…"), _ => Run(PickJsonFile));
             file.menu.AppendAction(Tr("Save"), _ => SaveChanges(), _ => HasGraph());
@@ -155,7 +201,20 @@ namespace SugarNode.Editor
             view.menu.AppendAction($"{fields}/{Tr("Side panel")}", _ => SetFieldPlacement(NodeFieldPlacement.Sidebar), _ => FieldPlacementStatus(NodeFieldPlacement.Sidebar));
             view.menu.AppendAction($"{fields}/{Tr("On node")}", _ => SetFieldPlacement(NodeFieldPlacement.Inline), _ => FieldPlacementStatus(NodeFieldPlacement.Inline));
             view.menu.AppendAction($"{fields}/{Tr("Hidden")}", _ => SetFieldPlacement(NodeFieldPlacement.Hidden), _ => FieldPlacementStatus(NodeFieldPlacement.Hidden));
+            var theme = Tr("Theme");
+            view.menu.AppendAction($"{theme}/{Tr("Load USS…")}", _ => Run(PickStyleSheet));
+            view.menu.AppendAction($"{theme}/{Tr("Restore default")}", _ => SetCustomStyle(null),
+                _ => customStyle != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
             return view;
+        }
+
+        private void PickStyleSheet()
+        {
+            var path = EditorUtility.OpenFilePanel(Tr("Load graph style sheet"), Application.dataPath, "uss");
+            if (string.IsNullOrEmpty(path)) return;
+            var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(FileUtil.GetProjectRelativePath(path));
+            if (style == null) throw GraphDiagnostic.InvalidOperation("Choose a USS asset imported into this project.");
+            SetCustomStyle(style);
         }
 
         private VisualElement BuildNavigator()
@@ -316,10 +375,16 @@ namespace SugarNode.Editor
             }
             DisposeWorkingGraph();
             graph = next;
-            graph.hideFlags = HideFlags.HideAndDontSave;
-            foreach (var node in graph.Nodes) node.hideFlags = HideFlags.HideAndDontSave;
+            ApplyWorkingGraphFlags(graph);
             ownsGraph = true;
             return needsSaving;
+        }
+
+        private static void ApplyWorkingGraphFlags(Graph target)
+        {
+            target.hideFlags = GraphEditing.WorkingObjectFlags;
+            foreach (var node in target.Nodes)
+                if (node != null) node.hideFlags = GraphEditing.WorkingObjectFlags;
         }
 
         private void RefreshWorkingGraph(bool needsSaving)
@@ -352,9 +417,7 @@ namespace SugarNode.Editor
             if (string.IsNullOrEmpty(path)) return;
             var copy = GraphDataConverter.Create(GraphDataConverter.Capture(graph, Types), Types);
             path = AssetDatabase.GenerateUniqueAssetPath(path);
-            AssetDatabase.CreateAsset(copy, path);
-            foreach (var node in copy.Nodes) AssetDatabase.AddObjectToAsset(node, copy);
-            GraphEditing.SaveAsset(copy);
+            GraphEditing.SaveNewAsset(copy, path);
             EditorGUIUtility.PingObject(copy);
             ShowMessage(string.Format(Tr("Created {0}"), Path.GetFileName(path)));
         }
@@ -374,6 +437,10 @@ namespace SugarNode.Editor
             ShowMessage(string.Format(Tr("Created {0}"), Path.GetFileName(path)));
         }
 
+        /// <summary>
+        /// 将当前图保存到原来的资产、JSON 文件或自定义存储。
+        /// <para>Saves the current graph back to its asset, JSON file, or custom store.</para>
+        /// </summary>
         public override void SaveChanges()
         {
             if (graph == null) { base.SaveChanges(); return; }
@@ -408,6 +475,10 @@ namespace SugarNode.Editor
             });
         }
 
+        /// <summary>
+        /// 重新加载当前工作副本的来源并放弃未保存的修改。
+        /// <para>Reloads the source of the current working copy and discards unsaved changes.</para>
+        /// </summary>
         public override void DiscardChanges()
         {
             if (ownsGraph && !string.IsNullOrEmpty(jsonPath) && File.Exists(jsonPath))
@@ -464,7 +535,7 @@ namespace SugarNode.Editor
             if (graph == null) return;
             search ??= CreateInstance<NodeSearchProvider>();
             search.hideFlags = HideFlags.HideAndDontSave;
-            search.Types = NodeAttributeHandler.Instance.GetAllowedNodeTypes(graph).ToArray();
+            search.Types = NodeAttributeHandler.Instance.GetAllowedNodeTypes(graph, forCreation: true).ToArray();
             search.Picked = type => Run(() => canvas.Create(type, graphPosition));
             SearchWindow.Open(new SearchWindowContext(screen), search);
         }

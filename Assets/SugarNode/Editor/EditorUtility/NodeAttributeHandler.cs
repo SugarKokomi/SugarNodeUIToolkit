@@ -5,6 +5,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
+using static SugarNode.Editor.EditorText;
 
 namespace SugarNode.Editor
 {
@@ -33,17 +34,23 @@ namespace SugarNode.Editor
         }
 
         internal Color GetNodeColor(Type nodeType) => nodeType.GetCustomAttribute<NodeColorAttribute>(true)?.color
-            ?? new Color(0.48f, 0.71f, 1f);
+            ?? new Color(0.54f, 0.56f, 0.59f);
 
-        internal IEnumerable<Type> GetAllowedNodeTypes(Graph graph) => TypeCache.GetTypesDerivedFrom<Node>().Where(graph.Allows);
+        internal IEnumerable<Type> GetAllowedNodeTypes(Graph graph, bool forCreation = false)
+        {
+            Func<Type, bool> allowed = forCreation ? graph.CanAdd : graph.Allows;
+            return TypeCache.GetTypesDerivedFrom<Node>().Where(allowed);
+        }
 
         internal List<SearchTreeEntry> BuildNodeSearchTree(IEnumerable<Type> types)
         {
-            var entries = new List<SearchTreeEntry> { new SearchTreeGroupEntry(new GUIContent(L10n.Tr("Create node")), 0) };
+            var entries = new List<SearchTreeEntry> { new SearchTreeGroupEntry(new GUIContent(Tr("Create node")), 0) };
             var previous = Array.Empty<string>();
-            foreach (var type in types.OrderBy(GetNodeCreateMenu, StringComparer.OrdinalIgnoreCase))
+            var ordered = types.Select(type => (Type: type, Path: GetNodeCreateMenu(type)))
+                .OrderBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in ordered)
             {
-                var path = GetNodeCreateMenu(type).Split('/');
+                var path = entry.Path.Split('/');
                 var groupCount = path.Length - 1;
                 var shared = 0;
                 while (shared < groupCount && shared < previous.Length - 1
@@ -53,26 +60,26 @@ namespace SugarNode.Editor
                 for (var i = shared; i < groupCount; i++)
                     entries.Add(new SearchTreeGroupEntry(new GUIContent(path[i]), i + 1));
 
-                entries.Add(new SearchTreeEntry(new GUIContent(path[groupCount])) { level = path.Length, userData = type });
+                entries.Add(new SearchTreeEntry(new GUIContent(path[groupCount])) { level = path.Length, userData = entry.Type });
                 previous = path;
             }
             return entries;
         }
 
-        internal IEnumerable<Type> GetAllGraphTypes() => TypeCache.GetTypesDerivedFrom<Graph>()
-            .Where(type => !type.IsAbstract && !type.ContainsGenericParameters)
-            .OrderBy(type => GetGraphCreateMenu(type).order)
-            .ThenBy(type => GetGraphCreateMenu(type).menuName, StringComparer.OrdinalIgnoreCase);
-
-        internal CreateAssetMenuAttribute GetGraphCreateMenu(Type graphType)
+        internal IEnumerable<(Type Type, string MenuName, string FileName)> GetGraphCreateMenus()
         {
-            var attribute = graphType.GetCustomAttribute<CreateAssetMenuAttribute>();
-            return new CreateAssetMenuAttribute
-            {
-                menuName = string.IsNullOrWhiteSpace(attribute?.menuName) ? graphType.Name : attribute.menuName,
-                fileName = string.IsNullOrWhiteSpace(attribute?.fileName) ? graphType.Name : attribute.fileName,
-                order = attribute?.order ?? 0
-            };
+            var entries = TypeCache.GetTypesDerivedFrom<Graph>()
+                .Where(type => !type.IsAbstract && !type.ContainsGenericParameters)
+                .Select(type =>
+                {
+                    var attribute = type.GetCustomAttribute<CreateAssetMenuAttribute>();
+                    var menuName = string.IsNullOrWhiteSpace(attribute?.menuName) ? type.Name : attribute.menuName;
+                    var fileName = string.IsNullOrWhiteSpace(attribute?.fileName) ? type.Name : attribute.fileName;
+                    return (Type: type, MenuName: menuName, FileName: fileName, Order: attribute?.order ?? 0);
+                });
+            return entries.OrderBy(entry => entry.Order)
+                .ThenBy(entry => entry.MenuName, StringComparer.OrdinalIgnoreCase)
+                .Select(entry => (entry.Type, entry.MenuName, entry.FileName));
         }
 
         internal IEnumerable<RequiredNodeAttribute> GetRequiredNodes(Type graphType)

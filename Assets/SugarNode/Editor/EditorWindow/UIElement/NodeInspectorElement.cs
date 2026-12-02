@@ -12,6 +12,10 @@ namespace SugarNode.Editor
 {
     internal enum NodeFieldPlacement { Sidebar, Inline, Hidden }
 
+    /// <summary>
+    /// 放在 SugarNode 编辑窗口中的可滚动节点检查器。
+    /// <para>Scrollable node inspector used by the SugarNode graph editor.</para>
+    /// </summary>
     public sealed class NodeInspectorElement : ScrollView
     {
         private NodeFieldEditor fields;
@@ -97,7 +101,7 @@ namespace SugarNode.Editor
             this.node = node;
             this.inline = inline;
             this.edited = edited;
-            fieldPorts = node.Inputs.Cast<Port>().Concat(node.Outputs).Where(port => port.FieldPath != null)
+            fieldPorts = node.AllPorts.Where(port => port.FieldPath != null)
                 .ToDictionary(port => port.FieldPath);
             fieldLists = node.PortLists.Where(list => list.FieldPath != null).ToDictionary(list => list.FieldPath);
             serializedNode = new SerializedObject(node);

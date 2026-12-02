@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-5088638682620930929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aaf16b5fc60e456439a05299858ef6fb, type: 3}
+  m_Name: Ask the guard
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: d20a3b35114d4c8ead741982b96ab56a
+  gridPos: {x: 710, y: 165}
+  previous:
+    m_guid: 618908c695ba4ab09ab60d0cce8870c0
+    portName: Previous
+    m_maxConnectionCount: 1
+  quest: {fileID: 11400000, guid: 7b1718444de6b824e9f534c8c24aa71a, type: 2}
+  completed:
+    m_guid: 29ed1987e2014fabbcfe952eaaeaf03e
+    portName: Completed
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+  blocked:
+    m_guid: 734aa1c6b25a483e8b48424f4a99ab6a
+    portName: Blocked
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+--- !u!114 &-72362034353010537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08705dfd6caf63e4ebebf3fe4f567c7c, type: 3}
+  m_Name: Granted
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: f2ce77f823114617b8e6cb8f83a1d21e
+  gridPos: {x: 1015, y: 45}
+  previous:
+    m_guid: 08a97354397042289d8efd0ed3b0f94b
+    portName: Previous
+    m_maxConnectionCount: -1
+  success: 1
+  result: Harbor permit granted
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd25bcc1354ed224f8dd4ac9003245f8, type: 3}
+  m_Name: Harbor Permit
+  m_EditorClassIdentifier: 
+  nodes:
+  - {fileID: 7053074730329115472}
+  - {fileID: 8640463423311036802}
+  - {fileID: -5088638682620930929}
+  - {fileID: -72362034353010537}
+  - {fileID: 9174010276006860441}
+  edges:
+  - output: 93e9145e56ac45098c1ab4e6e0ce7f5a
+    input: c8a7cdaea2ec4cea8126da23496476fb
+  - output: dda4e723e54840eca45e90cb4b6a0b81
+    input: 08a97354397042289d8efd0ed3b0f94b
+  - output: 5f84d281a6c7435f8133ef5e16b863ef
+    input: 618908c695ba4ab09ab60d0cce8870c0
+  - output: 9d733d419b2141a6892c520c294d0c32
+    input: fdc5a1f15ac14e76aeccdd779948bcc3
+  - output: 29ed1987e2014fabbcfe952eaaeaf03e
+    input: 08a97354397042289d8efd0ed3b0f94b
+  - output: 734aa1c6b25a483e8b48424f4a99ab6a
+    input: fdc5a1f15ac14e76aeccdd779948bcc3
+  edgeVersion: 1
+--- !u!114 &7053074730329115472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a71dccc5c1ebed04684ae9d21dc14de1, type: 3}
+  m_Name: Request permit
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: 503156476b6e437c8fa0ee903a4d5bd1
+  gridPos: {x: 20, y: 175}
+  next:
+    m_guid: 93e9145e56ac45098c1ab4e6e0ce7f5a
+    portName: Next
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+--- !u!114 &8640463423311036802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b6e5d8cc208b7e48b0bfc7c90c2db12, type: 3}
+  m_Name: Permit requirements
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: b3630d55362b4979848c6e2b147ddb34
+  gridPos: {x: 330, y: 165}
+  previous:
+    m_guid: c8a7cdaea2ec4cea8126da23496476fb
+    portName: Previous
+    m_maxConnectionCount: 1
+  rules:
+  - description: 'Trusted visitor: clearance waived'
+    minimumBadges: 4
+    next:
+      m_guid: dda4e723e54840eca45e90cb4b6a0b81
+      portName: Trusted
+      m_maxConnectionCount: 1
+      m_connectionsGUID: []
+  - description: Can apply for a harbor permit
+    minimumBadges: 2
+    next:
+      m_guid: 5f84d281a6c7435f8133ef5e16b863ef
+      portName: Passed
+      m_maxConnectionCount: 1
+      m_connectionsGUID: []
+  fallback:
+    m_guid: 9d733d419b2141a6892c520c294d0c32
+    portName: Otherwise
+    m_maxConnectionCount: 1
+    m_connectionsGUID: []
+--- !u!114 &9174010276006860441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08705dfd6caf63e4ebebf3fe4f567c7c, type: 3}
+  m_Name: Denied
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: f0b1cbdfccce446c8a45336965ea2290
+  gridPos: {x: 1015, y: 350}
+  previous:
+    m_guid: fdc5a1f15ac14e76aeccdd779948bcc3
+    portName: Previous
+    m_maxConnectionCount: -1
+  success: 0
+  result: Harbor permit denied

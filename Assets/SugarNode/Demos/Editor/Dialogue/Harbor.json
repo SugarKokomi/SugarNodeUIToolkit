@@ -1,0 +1,184 @@
+{
+  "version": 2,
+  "graphType": "demo.dialogue",
+  "title": "Harbor Dialogue",
+  "includesLayout": true,
+  "nodes": [
+    {
+      "id": "038383e6dec44551b16b02102b893d67",
+      "type": "demo.dialogue.start",
+      "title": "Start",
+      "position": {
+        "x": 20.0,
+        "y": 225.0
+      },
+      "ports": [ ],
+      "lists": [ ],
+      "fields": {
+        "next": {
+          "m_guid": "50432fc3678e45d7a1d4ea4bfb79e330",
+          "portName": "Next",
+          "m_maxConnectionCount": 1,
+          "m_connectionsGUID": [ ]
+        }
+      }
+    },
+    {
+      "id": "beac33b34ea7486e8eef35e99db10204",
+      "type": "demo.dialogue.line",
+      "title": "At the pier",
+      "position": {
+        "x": 305.0,
+        "y": 225.0
+      },
+      "ports": [ ],
+      "lists": [ ],
+      "fields": {
+        "previous": {
+          "m_guid": "e34db796664943678437d83a20d4b01f",
+          "portName": "Previous",
+          "m_maxConnectionCount": -1
+        },
+        "next": {
+          "m_guid": "a4b22f4c911f40c0aa7316417e974e09",
+          "portName": "Continue",
+          "m_maxConnectionCount": 1,
+          "m_connectionsGUID": [ ]
+        },
+        "speaker": "Ferryman",
+        "line": "The last boat leaves soon."
+      }
+    },
+    {
+      "id": "db5a1b3e895f4e32b7b0a6dd83631f85",
+      "type": "demo.dialogue.choice",
+      "title": "Choose a route",
+      "position": {
+        "x": 600.0,
+        "y": 225.0
+      },
+      "ports": [ ],
+      "lists": [ ],
+      "fields": {
+        "previous": {
+          "m_guid": "0a8b314fe32d49ff9ace600931d1ef45",
+          "portName": "Previous",
+          "m_maxConnectionCount": -1
+        },
+        "question": "Will you take the ferry?",
+        "options": {
+          "items": [
+            {
+              "m_guid": "77ddb8ccf6e3421cb80fc99b28d9ac4b",
+              "portName": "Take the ferry",
+              "m_maxConnectionCount": 1,
+              "m_connectionsGUID": [ ]
+            },
+            {
+              "m_guid": "2a1c386086924ca1b77866807f1714d0",
+              "portName": "Follow the shore",
+              "m_maxConnectionCount": 1,
+              "m_connectionsGUID": [ ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "74043ead100f4e2ca6fc8c605f11e654",
+      "type": "demo.dialogue.line",
+      "title": "Ferry crossing",
+      "position": {
+        "x": 920.0,
+        "y": 65.0
+      },
+      "ports": [ ],
+      "lists": [ ],
+      "fields": {
+        "previous": {
+          "m_guid": "97796d31e9ad400f8dc7516c307eae05",
+          "portName": "Previous",
+          "m_maxConnectionCount": -1
+        },
+        "next": {
+          "m_guid": "cee3b5b375654c7c808ed29a1d1289ff",
+          "portName": "Continue",
+          "m_maxConnectionCount": 1,
+          "m_connectionsGUID": [ ]
+        },
+        "speaker": "Ferryman",
+        "line": "Watch for the lantern upriver."
+      }
+    },
+    {
+      "id": "18f2f797841741499f03278a3e0acb17",
+      "type": "demo.dialogue.line",
+      "title": "Shore path",
+      "position": {
+        "x": 920.0,
+        "y": 385.0
+      },
+      "ports": [ ],
+      "lists": [ ],
+      "fields": {
+        "previous": {
+          "m_guid": "e94ceb928edd450bbb63da129175824c",
+          "portName": "Previous",
+          "m_maxConnectionCount": -1
+        },
+        "next": {
+          "m_guid": "8efa4ce6705d419db0ab516e76f61a35",
+          "portName": "Continue",
+          "m_maxConnectionCount": 1,
+          "m_connectionsGUID": [ ]
+        },
+        "speaker": "Guard",
+        "line": "The gate is open. This way."
+      }
+    },
+    {
+      "id": "6b612d540a5e42698a8b09ee9da45d33",
+      "type": "demo.dialogue.end",
+      "title": "End",
+      "position": {
+        "x": 1220.0,
+        "y": 225.0
+      },
+      "ports": [ ],
+      "lists": [ ],
+      "fields": {
+        "previous": {
+          "m_guid": "58d9a8d3035b4c7eb7f6ae25c5076164",
+          "portName": "Previous",
+          "m_maxConnectionCount": -1
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "output": "50432fc3678e45d7a1d4ea4bfb79e330",
+      "input": "e34db796664943678437d83a20d4b01f"
+    },
+    {
+      "output": "a4b22f4c911f40c0aa7316417e974e09",
+      "input": "0a8b314fe32d49ff9ace600931d1ef45"
+    },
+    {
+      "output": "77ddb8ccf6e3421cb80fc99b28d9ac4b",
+      "input": "97796d31e9ad400f8dc7516c307eae05"
+    },
+    {
+      "output": "cee3b5b375654c7c808ed29a1d1289ff",
+      "input": "58d9a8d3035b4c7eb7f6ae25c5076164"
+    },
+    {
+      "output": "2a1c386086924ca1b77866807f1714d0",
+      "input": "e94ceb928edd450bbb63da129175824c"
+    },
+    {
+      "output": "8efa4ce6705d419db0ab516e76f61a35",
+      "input": "58d9a8d3035b4c7eb7f6ae25c5076164"
+    }
+  ]
+}

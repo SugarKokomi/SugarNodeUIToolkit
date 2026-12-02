@@ -10,22 +10,22 @@ SugarNode 是基于 UI Toolkit 和 GraphView 的 Unity 节点编辑器。当前�
 - **文件、视图、保存** 在底栏右侧。**文件 > 打开 JSON** 直接编辑 JSON 图。**文件 > 导出** 提供可编辑 JSON、精简的运行时 JSON 和 Unity 资产。按 **Ctrl/Cmd+S** 也可保存。
 - 界面默认英文。安装简体中文语言包并在 Unity Editor 的 `Edit → Preferences → Languages` 中切换后，界面、提示、警告和报错会跟随编辑器语言。新增语言可参照 [zh_hans.po](Assets/SugarNode/Editor/zh_hans.po) 在编辑器程序集里添加 Unity 支持的语言表。
 
-## 示例和验证
+## 示例
 
-示例图、JSON、节点脚本和验证工具集中在 [Demos/Editor](Assets/SugarNode/Demos/Editor)。示例代码由只针对 Editor 平台的 `SugarNode.Demos.Editor` 编译。默认构建场景与演示资产之间的引用已移除。
+从 Unity 的 **Tools > SugarNode > Examples** 打开各个示例。每个示例有自己的目录、图和节点脚本，统一编译在仅供编辑器使用的 `SugarNode.Demos.Editor` 程序集中。运行预览可以在编辑模式直接操作。
 
 | 示例 | 可以体验 |
 | --- | --- |
-| [Lantern Gate](Assets/SugarNode/Demos/Editor/Graphs/01%20Lantern%20Gate.asset) | 三选项分支对话。重排选项后仍能到达同一目的地。可从底栏打开 [JSON 版本](Assets/SugarNode/Demos/Editor/Graphs/Lantern%20Gate.json)。 |
-| [Typed Calculation](Assets/SugarNode/Demos/Editor/Graphs/02%20Typed%20Calculation.asset) | 浮点端口连接和上游取值。`(3 + 4) × 10` 的结果为 `70`。 |
-| [Sixty Node Canvas](Assets/SugarNode/Demos/Editor/Graphs/03%20Sixty%20Node%20Canvas.asset) | 60 个节点与 74 条边，用于验证画布加载、缩放、搜索和多选。 |
-| [Dynamic Number List](Assets/SugarNode/Demos/Editor/Graphs/04%20Dynamic%20Number%20List.asset) | 类型化输入列表。两个连入的值和一个未连入端口的默认值合计 `15`。 |
-| [Nested Choices](Assets/SugarNode/Demos/Editor/Graphs/05%20Nested%20Choices.asset) | `List<Choice>` 的每个选项带输出端口，选项里的 `List<Rule>` 还能定义自己的端口。试试移动带规则的选项。 |
-| [Nested Input Lists](Assets/SugarNode/Demos/Editor/Graphs/06%20Nested%20Input%20Lists.asset) | `List<MyClass>` 的每项各有一个 `ListPort<InputPort>` 和一个 `OutputPort`。展开条目后，可以直接从内层字段行接线或重排端口。 |
+| [01 Dialogue](Assets/SugarNode/Demos/Editor/Dialogue) | 用 **Play dialogue** 读取 `Harbor.json`。从唯一的开始节点进入，点击 **Continue** 或选项前进，到结束节点时关闭窗口。**Edit JSON graph** 直接打开同一份 JSON。 |
+| [02 Quests](Assets/SugarNode/Demos/Editor/Quests) | 用 **Test badge conditions** 测试 0、2、3 或 4 枚徽章。条件规则的输出口写在 `List<Rule>` 的各项中，港口许可证可以调用另一张警卫审查图。两张图是直接相互引用的 ScriptableObject 资产。 |
+| [03 Behavior Tree](Assets/SugarNode/Demos/Editor/BehaviorTree) | 用 **Run visual debugger** 查看每秒掷一次随机数，并在 Console 打印 `0` 或 `1`。画布标记运行中、成功和失败，顶部可暂停及查看计数。 |
+| [04 Theme](Assets/SugarNode/Demos/Editor/Themes) | 用 **Open Neon Harbor** 和 **Open Unity default** 比较同一张灯光图的两套外观。独立 USS 调整网格、面板、工具栏、节点和端口。 |
 
-用 **Tools > SugarNode > Verify Demo Graphs** 验证图结构、JSON 往返、类型化计算、大图绘制和动态端口的 Undo/Redo。**Create Missing Demo Assets** 只补建缺失的示例。
+## 调试与样式扩展
 
-在 Unity Project 面板的 [Demos/Editor/Nodes](Assets/SugarNode/Demos/Editor/Nodes) 可以找到每种示例节点的脚本。台词、分支选项、数值和求和列表分别对应 `DialogueLineNode.cs`、`DialogueChoiceNode.cs`、`NumberNode.cs` 和 `SumListNode.cs`。同一种节点脚本可以生成多个图内节点实例。常量、加法和乘法共用 `NumberNode`，通过实例的 `operation` 字段切换。
+运行时可为一张图实例建立 `new GraphDebugSession(graph)`，在节点开始和结束时调用 `SetState(node, state)`。编辑器中的 `NodeGridElement.Observe(session)` 会显示只读画布，根据状态事件更新节点。调试状态保存在会话内。
+
+底栏 **View > Theme > Load USS…** 可加载项目中的其他 USS 资产。脚本可调用 `NodeEditorWindow.OpenGraph(graph)?.SetCustomStyle(styleSheet)`，传 `null` 恢复默认样式。可参考 [NeonHarbor.uss](Assets/SugarNode/Demos/Editor/Themes/NeonHarbor.uss) 覆盖默认颜色变量、网格间距、节点边框和端口样式。节点类仍可用 `NodeColor` 和 `NodeWidth` 设置各自的强调色和宽度。
 
 ## 架构
 
@@ -33,11 +33,11 @@ SugarNode 是基于 UI Toolkit 和 GraphView 的 Unity 节点编辑器。当前�
 | --- | --- |
 | [图模型](Assets/SugarNode/NodeDataBase) | `Graph`、`Node` 保留原有 ScriptableObject 架构。图持久化一份边列表，加载后按 ID 建立端口索引和连接。旧资产的输出端口连接记录会读入图级边表。 |
 | [编辑器](Assets/SugarNode/Editor) | GraphView 管理画布，侧栏和节点内共用字段树与列表操作。结构变更在一个 Undo 组中更新字段和连线。原有菜单、默认名、节点颜色、宽度和图类型约束 Attribute 仍由编辑器和图模型使用。 |
-| [示例节点](Assets/SugarNode/Demos/Editor/Nodes) | 示例演示固定端口、嵌套业务列表、`ListPort<T>` 和自定义业务数据。 |
+| [示例节点](Assets/SugarNode/Demos/Editor) | 示例演示固定端口、嵌套业务列表、动态选项、任务资产引用和运行状态上报。 |
 
-定义新节点时，直接声明 Unity 可序列化的字段。图在加载后遍历字段、`[Serializable]` 类或结构体、一维数组和 `List<T>`，发现端口后才用 GUID 恢复连线。字段路径用于显示层级，列表索引可以随重排改变。旧节点的 `InitPort` / `InitPortList` 仍能读取已有数据。可直接参考 [NestedChoiceNode.cs](Assets/SugarNode/Demos/Editor/Nodes/NestedChoiceNode.cs)。
+定义新节点时，直接声明 Unity 可序列化的字段。图在加载后遍历字段、`[Serializable]` 类或结构体、一维数组和 `List<T>`，发现端口后才用 GUID 恢复连线。字段路径用于显示层级，列表索引可以随重排改变。旧节点的 `InitPort` / `InitPortList` 仍能读取已有数据。可直接参考 [QuestConditionNode.cs](Assets/SugarNode/Demos/Editor/Quests/QuestConditionNode.cs)。
 
-`CreateMenu("分组/节点")` 定义搜索菜单路径，`NodeDefaultName` 设置新节点的标题，`NodeWidth` 使用 100% 缩放下的布局点数，`NodeColor` 可用 0–1 的浮点数或 0–255 的整数。图类型可用 `OnlyAllowNode` 限定节点类型，用 `RequiredNode` 指定最低数量。SugarNode 编辑器创建或打开图时补齐必需节点，并拦截低于最低数量的删除。
+`CreateMenu("分组/节点")` 定义搜索菜单路径，`NodeDefaultName` 设置新节点的标题，`NodeWidth` 使用 100% 缩放下的布局点数，`NodeColor` 可用 0–1 的浮点数或 0–255 的整数。图类型可用 `OnlyAllowNode` 限定节点类型，用 `RequiredNode` 指定最低数量，并通过 `maxNum` 限定上限。比如 `[RequiredNode(typeof(DialogueStartNode), maxNum = 1)]` 会让图编辑器保留且仅允许一个对话入口。
 
 业务节点可以放在项目自己的运行时程序集里，程序集引用 `SugarNode`。如果图要在 Player 中运行，业务节点使用运行时类型，并在 JSON 图中使用这些类型注册的标识。
 

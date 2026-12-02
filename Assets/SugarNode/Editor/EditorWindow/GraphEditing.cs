@@ -13,10 +13,12 @@ namespace SugarNode.Editor
 
     internal static class GraphEditing
     {
+        internal const HideFlags WorkingObjectFlags = HideFlags.HideInHierarchy | HideFlags.DontSave;
+
         internal static void EditCollection(Graph graph, Node node, string path, CollectionChange change, int index = -1, int target = -1)
         {
             graph.TryBuildAllRuntimeCache();
-            var previousIds = node.Inputs.Cast<Port>().Concat(node.Outputs).Select(port => port.Guid).ToArray();
+            var previousIds = node.AllPorts.Select(port => port.Guid).ToArray();
             var label = change switch
             {
                 CollectionChange.Add => Tr("Add list item"),
@@ -66,6 +68,7 @@ namespace SugarNode.Editor
         internal static Node CreateNode(Graph graph, Type type, Vector2 position)
         {
             if (!graph.Allows(type)) throw GraphDiagnostic.InvalidArgument("The graph does not allow this node type.", nameof(type));
+            if (!graph.CanAdd(type)) throw GraphDiagnostic.InvalidOperation("This graph has reached the limit for node type {0}.", type.Name);
             var node = InstantiateNode(type, position);
             AddNodes(graph, new[] { node }, Tr("Create node"));
             return node;
@@ -79,10 +82,11 @@ namespace SugarNode.Editor
             try
             {
                 // Redo must recreate objects before restoring the graph's references to them.
+                var persistent = EditorUtility.IsPersistent(graph);
                 foreach (var node in nodes)
                 {
-                    if (EditorUtility.IsPersistent(graph)) AssetDatabase.AddObjectToAsset(node, graph);
-                    else node.hideFlags = HideFlags.HideAndDontSave;
+                    if (persistent) AssetDatabase.AddObjectToAsset(node, graph);
+                    else node.hideFlags = WorkingObjectFlags;
                     Undo.RegisterCreatedObjectUndo(node, label);
                 }
                 Undo.RegisterCompleteObjectUndo(graph, label);
@@ -162,10 +166,15 @@ namespace SugarNode.Editor
                 Object.DestroyImmediate(graph);
                 throw;
             }
+            SaveNewAsset(graph, path);
+            return graph;
+        }
+
+        internal static void SaveNewAsset(Graph graph, string path)
+        {
             AssetDatabase.CreateAsset(graph, path);
             foreach (var node in graph.Nodes) AssetDatabase.AddObjectToAsset(node, graph);
             SaveAsset(graph);
-            return graph;
         }
 
         internal static bool EnsureRequiredNodes(Graph graph)
@@ -175,7 +184,7 @@ namespace SugarNode.Editor
             var additions = new List<Type>();
             foreach (var rule in attributes.GetRequiredNodes(graph.GetType()).Where(rule => rule.minNum > 0))
             {
-                if (rule.nodeType == null || rule.minNum > int.MaxValue)
+                if (rule.nodeType == null || rule.minNum > int.MaxValue || rule.minNum > rule.maxNum)
                     throw GraphDiagnostic.InvalidOperation("RequiredNode must specify a valid node type and count.");
 
                 var count = existing.Count(rule.nodeType.IsAssignableFrom);

@@ -1,0 +1,74 @@
+/* This overlay works with both Unity editor skins. */
+.sugar-workspace, .sugar-workspace.sugar-light {
+    --sugar-workspace: #151027;
+    --sugar-panel: #211737;
+    --sugar-canvas: #110d20;
+    --sugar-card: #24203e;
+    --sugar-item: #33224d;
+    --sugar-header: #402760;
+    --sugar-selected: #553578;
+    --sugar-primary: #f7ce77;
+    --sugar-primary-hover: #ffe39f;
+    --sugar-primary-border: #ffe5a8;
+    --sugar-primary-text: #281938;
+    --sugar-hover: #583977;
+    --sugar-pressed: #6b498e;
+    --sugar-divider: #594071;
+    --sugar-border: #725693;
+    --sugar-grid-line: #2e2245;
+    --sugar-grid-major: #503369;
+    --sugar-text: #fff4ed;
+    --sugar-muted: #d3bce8;
+    --sugar-accent: #facb83;
+}
+
+.sugar-grid { --spacing: 30; }
+
+.sugar-canvas-tools {
+    left: 16px;
+    right: auto;
+    padding: 5px 8px;
+    border-bottom-width: 2px;
+    border-bottom-color: #ae7af2;
+}
+
+.sugar-workspace .sugar-footer {
+    min-height: 38px;
+    border-top-width: 2px;
+    border-top-color: #f7ce77;
+}
+
+.sugar-workspace .sugar-node-list-item {
+    border-left-width: 3px;
+    border-left-color: #a16bdf;
+    padding-left: 10px;
+}
+
+.sugar-workspace .sugar-node #node-border {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 2px;
+    border-top-color: #865ab5;
+    border-right-color: #6d4298;
+    border-bottom-color: #865ab5;
+}
+
+.sugar-workspace .sugar-node #title-label {
+    font-size: 15px;
+    color: #fff5d3;
+}
+
+.sugar-workspace .sugar-node-tag {
+    font-size: 10px;
+    color: #e8b6ff;
+    padding-top: 7px;
+}
+
+.sugar-workspace .sugar-port-input #connector { border-color: #a786fa; }
+.sugar-workspace .sugar-port-output #connector { border-color: #f7ce77; }
+.sugar-workspace .sugar-port-list { border-left-width: 2px; border-left-color: #9f71cf; }
+.sugar-workspace .sugar-debug-badge { font-size: 11px; }

@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-6325196336169424865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1900470781672e54f89b8b4f8d81522e, type: 3}
+  m_Name: Harbor lights
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: f759a201f3e646778aa01f249d410479
+  gridPos: {x: 430, y: 140}
+  dock:
+    m_guid: 8be664316ae049189386914f7ea6a54b
+    portName: Dock
+    m_maxConnectionCount: 1
+    defaultValue: 0
+  beacon:
+    m_guid: cef5a5eba4cc4653ab3b71d99d3d720a
+    portName: Beacon
+    m_maxConnectionCount: 1
+    defaultValue: 0
+  intensity:
+    m_guid: a0c59964ef4a48658b29645811369959
+    portName: Intensity
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74e5a15994fdea4419ac4e430edfb582, type: 3}
+  m_Name: Neon Harbor
+  m_EditorClassIdentifier: 
+  nodes:
+  - {fileID: 7008324974721352261}
+  - {fileID: 1007955424773341887}
+  - {fileID: -6325196336169424865}
+  edges:
+  - output: a6ba111c49ff43298284c21afa868f10
+    input: 8be664316ae049189386914f7ea6a54b
+  - output: bf6c5e9bec7f4616815ec95799271503
+    input: cef5a5eba4cc4653ab3b71d99d3d720a
+  edgeVersion: 1
+--- !u!114 &1007955424773341887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7159fa880cae1143bc5cce9fcb78bf8, type: 3}
+  m_Name: Channel beacon
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: f99d751ce29a4cbfbf2ea5f7343f6f03
+  gridPos: {x: 30, y: 270}
+  level: 0.8
+  levelOut:
+    m_guid: bf6c5e9bec7f4616815ec95799271503
+    portName: Level
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
+--- !u!114 &7008324974721352261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7159fa880cae1143bc5cce9fcb78bf8, type: 3}
+  m_Name: Dock lantern
+  m_EditorClassIdentifier: 
+  m_graph: {fileID: 11400000}
+  guid: a5884cf751e041e9abcc09161223282f
+  gridPos: {x: 30, y: 45}
+  level: 0.35
+  levelOut:
+    m_guid: a6ba111c49ff43298284c21afa868f10
+    portName: Level
+    m_maxConnectionCount: -1
+    m_connectionsGUID: []
+    defaultValue: 0
